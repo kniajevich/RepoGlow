@@ -1,1 +1,668 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RepoGlow Studio</title><style>:root{font-family:Arial,Helvetica,sans-serif;background:#111110;color:#f3f0e8}*{box-sizing:border-box}body{margin:0}header{display:flex;justify-content:space-between;align-items:center;padding:22px 4%;border-bottom:1px solid #383833}.logo{font-weight:900;font-size:23px;letter-spacing:-1.5px}.accent{color:#ff5c35}.tag{font-size:11px;letter-spacing:2px;color:#999}main{display:grid;grid-template-columns:250px minmax(0,1fr) 260px;min-height:85vh}aside{padding:25px 20px;border-right:1px solid #383833}aside:last-child{border-right:0;border-left:1px solid #383833}.eyebrow{font-size:11px;letter-spacing:2px;color:#aaa;text-transform:uppercase;margin:0 0 20px}button,input,textarea,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #ff5c35;outline-offset:2px}.section{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;color:#ddd;padding:13px 12px;margin:6px 0}.section.active{border-color:#ff5c35;color:#ff5c35;background:#241813}.workspace{padding:32px;min-width:0}.top{display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap}.top h1{font-size:clamp(35px,5vw,70px);letter-spacing:-4px;line-height:1;margin:10px 0 24px}.pill{background:#ff5c35;color:#111;border:0;padding:12px 18px;font-weight:800}.preview{background:#f3f0e8;color:#161615;border:1px solid #999;min-height:460px;padding:clamp(22px,5vw,55px);overflow-wrap:anywhere}.preview h2{font-size:clamp(30px,4vw,55px);letter-spacing:-2px;margin:10px 0}.preview h3{border-bottom:1px solid #ccc;padding-bottom:10px}.preview p{line-height:1.7}.preview pre{white-space:pre-wrap;background:#e4e0d6;padding:16px;overflow-wrap:anywhere}.preview code{background:rgba(128,128,128,.18);padding:2px 5px;border-radius:3px}.preview .label{font-size:11px;letter-spacing:3px;text-transform:uppercase}.preview.neon{background:#171426;color:#eee0ff}.preview.neon pre{background:#302646}.preview.neon h3{border-color:#635375}.preview.terminal{background:#101b16;color:#a7efbc;font-family:monospace}.preview.terminal pre{background:#1c3025}.preview.terminal h3{border-color:#345b41}label{display:block;font-size:12px;color:#bbb;margin:16px 0 7px}input,textarea,select{width:100%;background:#22221f;color:#f3f0e8;border:1px solid #555;padding:11px}textarea{min-height:160px;resize:vertical}small{color:#aaa;line-height:1.5;display:block;margin-top:14px}.footer{padding:15px 4%;border-top:1px solid #383833;color:#999;font-size:12px}@media(max-width:900px){main{grid-template-columns:1fr}aside,aside:last-child{border:0;border-bottom:1px solid #383833}.workspace{padding:20px}.top h1{letter-spacing:-2px}}.agent-panel{margin:20px 4%;padding:22px;border:1px solid #ff5c35;background:#1d1b19}.agent-panel h2{margin:0 0 8px}.agent-panel p{color:#d5d0c8;line-height:1.5}.agent-panel textarea{height:170px;min-height:170px;font-family:monospace;font-size:12px}.agent-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.agent-actions button{background:#ff5c35;color:#111;border:0;padding:12px 16px;font-weight:800}.agent-panel code{color:#ff9a80}</style></head><body><header><div class="logo">REPO<span class="accent">GLOW</span><sup>®</sup></div><div class="tag">THE README DESIGN STUDIO / 001</div></header><main><aside><p class="eyebrow">01 / Structure</p><div id="sections"></div><small>Select a section to edit its Markdown source.</small></aside><section class="workspace"><div class="top"><div><p class="eyebrow">A better first impression.</p><h1>Make it <span class="accent">glow.</span></h1></div><button type="button" class="pill" id="download">EXPORT README ↗</button></div><div id="preview" class="preview editorial" aria-live="polite"></div></section><aside><p class="eyebrow">02 / Inspector</p><label for="project">Project name</label><input id="project" value="Your amazing project"><label for="theme">Visual direction</label><select id="theme"><option value="editorial">Editorial / Paper</option><option value="neon">After Hours / Neon</option><option value="terminal">Terminal / Green</option></select><label for="content">Selected section</label><textarea id="content"></textarea><small>Export uses standard Markdown. Themes change the editor preview only, not GitHub's own stylesheet.</small></aside></main><section class="agent-panel"><p class="eyebrow">03 / GitHub Scaffold Agent</p><h2>Ready to push.</h2><p>Repository: <code>repoglow</code> · Commit: <code>feat: initialize RepoGlow Studio</code><br>Copy the JSON array below into your worker's <strong>Files Payload</strong>. This includes this HTML app, README.md and LICENSE. Your GitHub repository must already have a main branch. Never share your private worker URL.</p><div class="agent-actions"><button type="button" id="makePayload">GENERATE PAYLOAD ↗</button><button type="button" id="copyPayload">COPY JSON</button><button type="button" id="downloadPayload">DOWNLOAD JSON</button></div><label for="payload">Files Payload / JSON array</label><textarea id="payload" spellcheck="false" aria-label="GitHub agent JSON payload"></textarea><p id="payloadStatus" aria-live="polite">Select Generate Payload to build the JSON.</p></section><div class="footer">REPOGLOW STUDIO · DESIGN FOR DEVELOPERS · LOCAL-FIRST PROTOTYPE</div><script>const data={About:'A clear, honest explanation of what your project does and who it helps.',Features:'- Fast to start\n- Easy to customize\n- Open source',Installation:'```bash\nnpm install your-project\n```',Usage:'Explain how to use your project with a real example.',Contributing:'Contributions are welcome. Open an issue before proposing major changes.',License:'MIT'};let active='About';const $=id=>document.getElementById(id);function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function formatInline(s){return escapeHtml(s).replace(/`([^`]+)`/g,(_,code)=>'<code>'+code+'</code>')}function markdown(s){const parts=String(s).split(/(```[\s\S]*?```)/g);return parts.map(part=>{if(part.startsWith('```')&&part.endsWith('```')){const inner=part.slice(3,-3).replace(/^[^\n]*\n/,'').trim();return '<pre>'+escapeHtml(inner)+'</pre>'}return part.split('\n').map(line=>{if(!line.trim())return '';if(line.startsWith('- '))return '<p>• '+formatInline(line.slice(2))+'</p>';return '<p>'+formatInline(line)+'</p>'}).join('')}).join('')}function renderSections(){$('sections').innerHTML=Object.keys(data).map((k,i)=>'<button type="button" class="section '+(active===k?'active':'')+'" data-key="'+escapeHtml(k)+'">'+String(i+1).padStart(2,'0')+' / '+escapeHtml(k)+'</button>').join('')}function renderPreview(){const name=$('project').value.trim()||'Untitled project';$('preview').className='preview '+$('theme').value;$('preview').innerHTML='<div class="label">OPEN SOURCE / README</div><h2>'+escapeHtml(name)+'</h2>'+Object.entries(data).map(([k,v])=>'<h3>'+escapeHtml(k)+'</h3>'+markdown(v)).join('')}$('sections').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(!b)return;active=b.dataset.key;renderSections();renderPreview();$('content').value=data[active]});$('content').addEventListener('input',e=>{data[active]=e.target.value;renderPreview()});$('project').addEventListener('input',renderPreview);$('theme').addEventListener('change',renderPreview);$('download').addEventListener('click',()=>{const name=$('project').value.trim()||'Untitled project';const text='# '+name+'\n\n'+Object.entries(data).map(([k,v])=>'## '+k+'\n\n'+v).join('\n\n')+'\n';const url=URL.createObjectURL(new Blob([text],{type:'text/markdown;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='README.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});renderSections();renderPreview();$('content').value=data[active];const extraFiles=[{path:'README.md',content:"# RepoGlow Studio\n\nLive Demo: https://kniajevich.github.io/repoglow/\n\nAn editorial-style, local-first visual README editor.\n\n## Run\n\nOpen `index.html` in a browser or use the GitHub Pages link above. Edit sections and export `README.md` or `agent-payload.json`.\n\n## Scope\n\nStatic MVP with a built-in JSON payload generator for external GitHub scaffold workers. Themes style the preview only; exported Markdown uses standard Markdown.\n\n## License\n\nMIT. See LICENSE.\n"},{path:'LICENSE',content:"MIT License\n\nCopyright (c) 2026 RepoGlow contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"}];function buildPayload(){const payloadEl=$('payload');const prevVal=payloadEl.value;payloadEl.value='';const html='<!doctype html>'+document.documentElement.outerHTML;payloadEl.value=prevVal;const files=[{path:'index.html',content:html},...extraFiles];const text=JSON.stringify(files,null,2);payloadEl.value=text;$('payloadStatus').textContent='Ready: '+files.length+' files. Copy into Files Payload.';return text}$('makePayload').addEventListener('click',buildPayload);$('copyPayload').addEventListener('click',async()=>{const text=buildPayload();try{await navigator.clipboard.writeText(text);$('payloadStatus').textContent='Copied to clipboard.'}catch(e){$('payload').focus();$('payload').select();$('payloadStatus').textContent='Select all and copy the highlighted JSON manually.'}});$('downloadPayload').addEventListener('click',()=>{const text=buildPayload();const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='agent-payload.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});</script></body></html>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RepoGlow — GitHub Repo to Presentation</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --surface: #14181f;
+      --surface-2: #1c222b;
+      --border: #28303d;
+      --text: #eef2f6;
+      --muted: #94a3b8;
+      --accent: #ff5a36;
+      --accent-soft: rgba(255, 90, 54, 0.14);
+      --ok: #22c55e;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button, input {
+      font: inherit;
+      color: inherit;
+    }
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      font-weight: 800;
+    }
+    .brand span {
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+    .input-wrap {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+      min-width: 240px;
+      max-width: 480px;
+    }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      font-size: 0.92rem;
+    }
+    input:focus { border-color: var(--accent); }
+    .btn {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { border-color: var(--muted); }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.08); border-color: var(--accent); }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .token-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .token-row input {
+      width: 220px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+    }
+    .status {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      color: var(--muted);
+      display: none;
+    }
+    .status.show { display: block; }
+    .status.err { border-color: #ef4444; color: #fca5a5; }
+    .stage {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .slide-frame {
+      background: radial-gradient(circle at top right, rgba(255, 90, 54, 0.12), transparent 42%), var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: clamp(20px, 4vw, 44px);
+      min-height: 460px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      overflow: hidden;
+    }
+    .slide-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .slide-title {
+      margin: 0 0 12px 0;
+      font-size: clamp(1.6rem, 4vw, 3rem);
+      line-height: 1.08;
+      font-weight: 800;
+      word-break: break-word;
+    }
+    .slide-sub {
+      margin: 0;
+      font-size: clamp(1rem, 1.8vw, 1.25rem);
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-width: 72ch;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .badge {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: #e2e8f0;
+    }
+    .badge.accent {
+      background: var(--accent-soft);
+      border-color: rgba(255, 90, 54, 0.45);
+      color: #ff9c85;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .card {
+      background: rgba(11, 13, 16, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .card h3 {
+      margin: 0 0 6px 0;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .card .val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+    .lang-bar {
+      display: flex;
+      height: 14px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin: 16px 0 12px;
+    }
+    .lang-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+    .lang-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .file-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .file-item {
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(11, 13, 16, 0.6);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    pre {
+      margin: 14px 0 0;
+      padding: 16px;
+      background: #080a0d;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+    .readme-list {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      color: #cbd5e1;
+      line-height: 1.65;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .dots {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--border);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+    .dot.active {
+      width: 28px;
+      background: var(--accent);
+    }
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 12px;
+    }
+    @media print {
+      body { background: #0b0d10; }
+      header, .toolbar, .nav, .status { display: none !important; }
+      .app { max-width: none; padding: 0; }
+      .slide-frame { min-height: 92vh; page-break-after: always; border: none; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>REPOGLOW</h1>
+        <span>Deck Studio</span>
+      </div>
+      <div class="controls">
+        <div class="input-wrap">
+          <input id="repoInput" type="text" placeholder="owner/repo или ссылка GitHub" value="kniajevich/RepoGlow" />
+          <button class="btn btn-primary" id="loadBtn">Собрать</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div>Свайп влево/вправо или клавиши ← → для переключения слайдов</div>
+      <div class="token-row">
+        <input id="tokenInput" type="password" placeholder="GitHub token (необязательно)" />
+        <button class="btn" id="saveTokenBtn">Сохранить токен</button>
+      </div>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <main class="stage" id="stage">
+      <section class="slide-frame" id="slideFrame">
+        <div class="slide-meta">
+          <span>RepoGlow Deck</span>
+          <span>Готов к работе</span>
+        </div>
+        <div>
+          <h2 class="slide-title">Преврати любой GitHub-репозиторий в презентацию</h2>
+          <p class="slide-sub">Введи <strong>owner/repo</strong> выше и нажми «Собрать» — инструмент загрузит метаданные, стек языков, структуру файлов и выжимку из README прямо через GitHub API.</p>
+          <div class="badges">
+            <span class="badge accent">5 автослайдов</span>
+            <span class="badge">Адаптив под мобильный</span>
+            <span class="badge">Экспорт в HTML</span>
+            <span class="badge">Печать в PDF</span>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Client-side · Zero backend</span>
+          <span>kniajevich.github.io/RepoGlow</span>
+        </div>
+      </section>
+
+      <div class="nav">
+        <div class="actions-row">
+          <button class="btn" id="prevBtn">← Назад</button>
+          <button class="btn" id="nextBtn">Далее →</button>
+        </div>
+        <div class="dots" id="dots"></div>
+        <div class="actions-row">
+          <button class="btn" id="printBtn">PDF / Печать</button>
+          <button class="btn" id="exportBtn">Скачать HTML</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const LANG_COLORS = {
+      JavaScript: "#f1e05a", TypeScript: "#3178c6", Python: "#3572A5", C: "#555555",
+      "C++": "#f34b7d", Rust: "#dea584", Go: "#00ADD8", HTML: "#e34c26",
+      CSS: "#563d7c", Shell: "#89e051", Java: "#b07219", Kotlin: "#A97BFF",
+      Lua: "#000080", Assembly: "#6E4C13", CMake: "#DA3434"
+    };
+
+    const el = (id) => document.getElementById(id);
+    const repoInput = el("repoInput");
+    const tokenInput = el("tokenInput");
+    const statusEl = el("status");
+    const slideFrame = el("slideFrame");
+    const dotsEl = el("dots");
+
+    let slides = [];
+    let current = 0;
+    let lastRepoName = "repoglow-deck";
+    let touchStartX = 0;
+
+    const savedToken = localStorage.getItem("repoglow_gh_token") || "";
+    if (savedToken) tokenInput.value = savedToken;
+
+    function setStatus(msg, isError = false) {
+      statusEl.textContent = msg;
+      statusEl.className = "status show" + (isError ? " err" : "");
+    }
+    function clearStatus() {
+      statusEl.className = "status";
+    }
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+    function parseRepo(raw) {
+      const cleaned = raw.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+      const parts = cleaned.split("/").filter(Boolean);
+      if (parts.length < 2) return null;
+      return { owner: parts[0], repo: parts[1] };
+    }
+    async function ghFetch(url) {
+      const headers = { Accept: "application/vnd.github+json" };
+      const token = (localStorage.getItem("repoglow_gh_token") || "").trim();
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(url, { headers });
+      if (!res.ok) {
+        const errText = res.status === 404 ? "Репозиторий или ресурс не найден (404)" :
+                        res.status === 403 ? "Превышен лимит GitHub API (добавь токен)" :
+                        `Ошибка GitHub API: ${res.status}`;
+        throw new Error(errText);
+      }
+      return res.json();
+    }
+    function decodeBase64(b64) {
+      const bin = atob(b64.replace(/\s+/g, ""));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+    function extractReadmeInsights(md) {
+      if (!md) return { summary: "README.md отсутствует или пуст.", headings: [], code: "" };
+      const codeMatch = md.match(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/);
+      const code = codeMatch ? codeMatch[1].trim().slice(0, 700) : "";
+      const stripped = md.replace(/```[\s\S]*?```/g, "").replace(/!\[.*?\]\(.*?\)/g, "");
+      const headings = [...stripped.matchAll(/^#{2,3}\s+(.+)$/gm)]
+        .map((m) => m[1].replace(/[#*_`]/g, "").trim())
+        .filter((h) => h.length > 1)
+        .slice(0, 8);
+      const paragraphs = stripped
+        .split(/\n\s*\n/)
+        .map((p) => p.replace(/^#+.*$/gm, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`>]/g, "").trim())
+        .filter((p) => p.length > 25 && !p.startsWith("<"));
+      return {
+        summary: (paragraphs[0] || "Описание доступно в README.md.").slice(0, 420),
+        headings,
+        code
+      };
+    }
+    function formatDate(iso) {
+      try {
+        return new Date(iso).toLocaleDateString("ru-RU", { year: "numeric", month: "short", day: "numeric" });
+      } catch {
+        return iso;
+      }
+    }
+    function buildSlides(repo, langs, contents, readme, release) {
+      const totalBytes = Object.values(langs).reduce((a, b) => a + b, 0);
+      const langEntries = Object.entries(langs).sort((a, b) => b[1] - a[1]);
+      const langBar = totalBytes
+        ? langEntries.map(([name, bytes]) => {
+            const pct = (bytes / totalBytes) * 100;
+            const color = LANG_COLORS[name] || "#64748b";
+            return `<div style="width:${pct.toFixed(2)}%;background:${color}" title="${esc(name)} ${pct.toFixed(1)}%"></div>`;
+          }).join("")
+        : "";
+      const langList = totalBytes
+        ? langEntries.slice(0, 8).map(([name, bytes]) => {
+            const pct = ((bytes / totalBytes) * 100).toFixed(1);
+            const color = LANG_COLORS[name] || "#64748b";
+            return `<span><i class="lang-dot" style="background:${color}"></i>${esc(name)} ${pct}%</span>`;
+          }).join("")
+        : "<span>Языки не определены</span>";
+
+      const files = Array.isArray(contents) ? contents.slice(0, 18) : [];
+      const quickStart = readme.code || `git clone ${repo.clone_url}\ncd ${repo.name}`;
+      const topics = (repo.topics || []).slice(0, 8);
+
+      return [
+        `
+          <div class="slide-meta"><span>01 / Обложка</span><span>${esc(repo.full_name)}</span></div>
+          <div>
+            <h2 class="slide-title">${esc(repo.name)}</h2>
+            <p class="slide-sub">${esc(repo.description || "Open-source репозиторий на GitHub.")}</p>
+            <div class="badges">
+              <span class="badge accent">★ ${repo.stargazers_count}</span>
+              <span class="badge">⑂ ${repo.forks_count}</span>
+              ${repo.language ? `<span class="badge">${esc(repo.language)}</span>` : ""}
+              ${repo.license?.spdx_id ? `<span class="badge">${esc(repo.license.spdx_id)}</span>` : ""}
+              ${topics.map((t) => `<span class="badge">#${esc(t)}</span>`).join("")}
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span><a href="${esc(repo.html_url)}" target="_blank" rel="noopener">Открыть на GitHub ↗</a></span>
+            <span>Ветка: ${esc(repo.default_branch)}</span>
+          </div>
+        `,
+        `
+          <div class="slide-meta"><span>02 / Суть проекта</span><span>README.md</span></div>
+          <div>
+            <h2 class="slide-title">О чём проект</h2>
+            <p class="slide-sub">${esc(readme.summary)}</p>
+            ${readme.headings.length ? `
+              <ul class="readme-list">
+                ${readme.headings.map((h) => `<li>${esc(h)}</li>`).join("")}
+              </ul>
+            ` : ""}
+          </div>
+          <div class="slide-footer">
+            <span>Источник: README.md</span>
+            <span>${esc(repo.full_name)}</span>
+          </div>
+        `,
+        `
+          <div class="slide-meta"><span>03 / Стек и метрики</span><span>Analytics</span></div>
+          <div>
+            <h2 class="slide-title">Технологии и активность</h2>
+            <div class="lang-bar">${langBar}</div>
+            <div class="lang-list">${langList}</div>
+            <div class="grid-2">
+              <div class="card"><h3>Последний пуш</h3><div class="val">${esc(formatDate(repo.pushed_at))}</div></div>
+              <div class="card"><h3>Размер</h3><div class="val">${(repo.size / 1024).toFixed(2)} MB</div></div>
+              <div class="card"><h3>Issues</h3><div class="val">${repo.open_issues_count}</div></div>
+              <div class="card"><h3>Релиз</h3><div class="val">${esc(release?.tag_name || "—")}</div></div>
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span>Создан: ${esc(formatDate(repo.created_at))}</span>
+            <span>${repo.archived ? "Archived" : "Active"}</span>
+          </div>
+        `,
+        `
+          <div class="slide-meta"><span>04 / Структура</span><span>Root Tree</span></div>
+          <div>
+            <h2 class="slide-title">Файлы репозитория</h2>
+            <div class="file-list">
+              ${files.length ? files.map((f) => `<div class="file-item">${f.type === "dir" ? "📁" : "📄"} ${esc(f.name)}</div>`).join("") : "<p class='slide-sub'>Содержимое недоступно.</p>"}
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span>Показано ${files.length} элементов верхнего уровня</span>
+            <span>${esc(repo.default_branch)}</span>
+          </div>
+        `,
+        `
+          <div class="slide-meta"><span>05 / Быстрый старт</span><span>Quick Start</span></div>
+          <div>
+            <h2 class="slide-title">Запуск</h2>
+            <p class="slide-sub">Сниппет из README или стандартное клонирование репозитория:</p>
+            <pre><code>${esc(quickStart)}</code></pre>
+          </div>
+          <div class="slide-footer">
+            <span><a href="${esc(repo.html_url)}" target="_blank" rel="noopener">${esc(repo.html_url)}</a></span>
+            <span>Готово</span>
+          </div>
+        `
+      ];
+    }
+    function renderSlide() {
+      if (!slides.length) return;
+      slideFrame.innerHTML = slides[current];
+      dotsEl.innerHTML = slides.map((_, idx) =>
+        `<button class="dot${idx === current ? " active" : ""}" aria-label="Слайд ${idx + 1}" data-idx="${idx}"></button>`
+      ).join("");
+      dotsEl.querySelectorAll(".dot").forEach((b) => {
+        b.onclick = () => { current = Number(b.dataset.idx); renderSlide(); };
+      });
+    }
+    async function loadRepo() {
+      const parsed = parseRepo(repoInput.value);
+      if (!parsed) {
+        setStatus("Укажи репозиторий в формате owner/repo или ссылку на GitHub.", true);
+        return;
+      }
+      setStatus(`Загружаю ${parsed.owner}/${parsed.repo}...`);
+      try {
+        const base = `https://api.github.com/repos/${parsed.owner}/${parsed.repo}`;
+        const [repo, langs, contents] = await Promise.all([
+          ghFetch(base),
+          ghFetch(`${base}/languages`).catch(() => ({})),
+          ghFetch(`${base}/contents`).catch(() => [])
+        ]);
+        const readmeRes = await ghFetch(`${base}/readme`).catch(() => null);
+        const release = await ghFetch(`${base}/releases/latest`).catch(() => null);
+        const readmeText = readmeRes?.content ? decodeBase64(readmeRes.content) : "";
+        const readme = extractReadmeInsights(readmeText);
+
+        lastRepoName = `${parsed.owner}-${parsed.repo}-deck`;
+        slides = buildSlides(repo, langs, contents, readme, release);
+        current = 0;
+        renderSlide();
+        clearStatus();
+      } catch (err) {
+        setStatus(err.message || "Не удалось загрузить репозиторий.", true);
+      }
+    }
+    function exportHtml() {
+      if (!slides.length) {
+        setStatus("Сначала собери презентацию для любого репозитория.", true);
+        return;
+      }
+      const css = document.querySelector("style").innerHTML;
+      const doc = `<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(lastRepoName)}</title><style>${css}</style></head><body><div class="app">${slides.map((s) => `<section class="slide-frame" style="margin-bottom:20px">${s}</section>`).join("")}</div></body></html>`;
+      const blob = new Blob([doc], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${lastRepoName}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    el("loadBtn").onclick = loadRepo;
+    el("saveTokenBtn").onclick = () => {
+      localStorage.setItem("repoglow_gh_token", tokenInput.value.trim());
+      setStatus("Токен сохранён в браузере (localStorage).");
+    };
+    el("prevBtn").onclick = () => { if (slides.length) { current = (current - 1 + slides.length) % slides.length; renderSlide(); } };
+    el("nextBtn").onclick = () => { if (slides.length) { current = (current + 1) % slides.length; renderSlide(); } };
+    el("printBtn").onclick = () => window.print();
+    el("exportBtn").onclick = exportHtml;
+    repoInput.addEventListener("keydown", (e) => { if (e.key === "Enter") loadRepo(); });
+    document.addEventListener("keydown", (e) => {
+      if (document.activeElement === repoInput || document.activeElement === tokenInput || !slides.length) return;
+      if (e.key === "ArrowRight") { current = (current + 1) % slides.length; renderSlide(); }
+      if (e.key === "ArrowLeft") { current = (current - 1 + slides.length) % slides.length; renderSlide(); }
+    });
+    slideFrame.addEventListener("touchstart", (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+    slideFrame.addEventListener("touchend", (e) => {
+      if (!slides.length) return;
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (dx < -45) { current = (current + 1) % slides.length; renderSlide(); }
+      if (dx > 45) { current = (current - 1 + slides.length) % slides.length; renderSlide(); }
+    }, { passive: true });
+  </script>
+</body>
+</html>
