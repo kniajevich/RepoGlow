@@ -87,7 +87,7 @@
     .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
     .token-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .token-row input { width: 190px; padding: 6px 10px; font-size: 0.8rem; }
-    .status { padding: 9px 14px; border-radius: calc(var(--radius) * 0.55); background: var(--surface); border: 1px solid var(--border); font-size: 0.88rem; color: var(--muted); display: none; }
+    .status { padding: 9px 14px; border-radius: calc(var(--radius) * 0.55); background: var(--surface); border: 1px solid var(--border); font-size: 0.88rem; color: var(--muted); display: none; word-break: break-word; }
     .status.show { display: block; }
     .status.err { border-color: #ef4444; color: #fca5a5; }
     .stage { display: flex; flex-direction: column; gap: 12px; }
@@ -214,7 +214,21 @@
     <div id="status" class="status"></div>
 
     <main class="stage">
-      <section class="slide-frame" id="slideFrame"></section>
+      <section class="slide-frame" id="slideFrame">
+        <div class="slide-meta"><span>RepoGlow Deck</span><span>Ready</span></div>
+        <div class="cover-layout">
+          <div>
+            <h2 class="slide-title">Repositories framed like a real deck</h2>
+            <p class="slide-sub">Enter <strong>owner/repo</strong> and click Build.</p>
+          </div>
+          <div class="poster-panel">
+            <div class="poster-kicker">Format</div>
+            <div class="poster-big">DECK</div>
+            <div class="poster-caption">Client-side GitHub presentation builder.</div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>Client-side · Zero backend</span><span>kniajevich.github.io/RepoGlow</span></div>
+      </section>
       <div class="nav">
         <div class="actions-row">
           <button class="btn" id="prevBtn">Prev</button>
@@ -239,235 +253,314 @@
   <button class="btn btn-primary kiosk-exit" id="exitKioskBtn">Kiosk</button>
 
   <script>
-    const CACHE_TTL_MS = 20 * 60 * 1000;
-    const HW_TOKENS = ["ESP32", "ESP32-P4", "ESP32-C5", "ESP32-C6", "RISC-V", "USB", "I2S", "DAC", "UART", "SPI", "Wi-Fi", "Zigbee", "Thread", "BLE", "Linux", "Docker", "Rust", "Python", "WebAssembly", "Faust"];
-    const LANG_COLORS = {
-      JavaScript: "#f1e05a", TypeScript: "#3178c6", Python: "#3572A5", C: "#555555",
-      "C++": "#f34b7d", Rust: "#dea584", Go: "#00ADD8", HTML: "#e34c26",
-      CSS: "#563d7c", Shell: "#89e051", Java: "#b07219", Kotlin: "#A97BFF", Lua: "#000080"
-    };
-    const I18N = {
-      ru: {
-        locale: "ru-RU", repoPlaceholder: "owner/repo или ссылка", comparePlaceholder: "vs owner/repo (опц.)", build: "Собрать",
-        styleStylish: "Стиль", styleStrict: "Строгий", styleFun: "Весёлый", swipeHint: "Свайп или ← →",
-        tokenPlaceholder: "GitHub token", saveToken: "Сохранить", tokenSaved: "Токен сохранён.",
-        prev: "← Назад", next: "Далее →", notes: "Суфлёр", kiosk: "Киоск", copyMd: "MD-карточка",
-        copiedMd: "Markdown-карточка скопирована.", print: "PDF / Печать", exportHtml: "HTML",
-        readyMeta: "Готов", heroTitle: "Репозиторий как живая подача",
-        heroSub: "Введи <strong>owner/repo</strong> — соберём деку с графиками, релизами, сравнением и суфлёром.",
-        heroBadges: ["7+ слайдов", "A vs B", "Commits SVG", "Суфлёр и киоск"], heroKicker: "Формат", heroBig: "DECK",
-        heroCaption: "Кэш 20 мин, URL-параметры, детектор железа и экспорт.", heroFooterLeft: "Client-side · Zero backend",
-        invalidRepo: "Укажи owner/repo или ссылку на GitHub.", loading: (r) => `Загружаю ${r}...`,
-        notFound: "Не найдено (404)", rateLimit: "Лимит GitHub API (добавь токен)", apiError: (s) => `GitHub API: ${s}`,
-        loadFailed: "Ошибка загрузки.", needBuildFirst: "Сначала собери презентацию.", noReadme: "README.md пуст.",
-        readmeFallback: "См. README.md.", defaultDesc: "Open-source репозиторий.", noLangs: "Языки не определены",
-        contentsUnavailable: "Список файлов недоступен.", slide1Meta: "01 / Обложка", openGithub: "GitHub ↗", branch: "Ветка",
-        ownerKicker: "Автор", slide2Meta: "02 / Суть", slide2Title: "О чём проект", sourceReadme: "Источник: README.md",
-        slide3Meta: "03 / Стек", slide3Title: "Языки и метрики", lastPush: "Пуш", size: "Размер", issues: "Issues",
-        release: "Релиз", created: "Создан", archived: "Archived", active: "Active", slide4Meta: "04 / Файлы",
-        slide4Title: "Структура корня", dirsLabel: "Папки", filesLabel: "Файлы", rootCount: (n) => `Элементов: ${n}`,
-        slide5Meta: "05 / Пульс", slide5Title: "Последние 30 коммитов", commitsHint: "Распределение недавних коммитов",
-        slide6Meta: "06 / Релизы", slide6Title: "Теги и CHANGELOG", noReleases: "Релизов пока нет.",
-        slide7Meta: "07 / Старт", slide7Title: "Быстрый запуск", quickStartSub: "Сниппет из README или клон:", done: "Готово",
-        vsMeta: "VS / Баттл", vsTitle: "Сравнение репозиториев", forks: "Форки",
-        note1: (r) => `Представь ${r.full_name}: звёзды, лицензия и стек.`,
-        note2: "Суть из README и медиа.", note3: "Доли языков и свежесть пуша.", note4: "Папки и файлы в корне.",
-        note5: "Активность ветки.", note6: "Последние релизы.", note7: "Команда запуска.", noteVs: "Сравнение A vs B."
-      },
-      en: {
-        locale: "en-US", repoPlaceholder: "owner/repo or URL", comparePlaceholder: "vs owner/repo (opt.)", build: "Build",
-        styleStylish: "Stylish", styleStrict: "Strict", styleFun: "Fun", swipeHint: "Swipe or ← →",
-        tokenPlaceholder: "GitHub token", saveToken: "Save", tokenSaved: "Token saved.",
-        prev: "← Prev", next: "Next →", notes: "Notes", kiosk: "Kiosk", copyMd: "MD card",
-        copiedMd: "Markdown card copied.", print: "PDF / Print", exportHtml: "HTML",
-        readyMeta: "Ready", heroTitle: "Repositories framed like a real deck",
-        heroSub: "Enter <strong>owner/repo</strong> to build slides with charts, releases, comparison, and notes.",
-        heroBadges: ["7+ slides", "A vs B", "Commits SVG", "Notes & kiosk"], heroKicker: "Format", heroBig: "DECK",
-        heroCaption: "20m cache, URL params, hardware tags, and export.", heroFooterLeft: "Client-side · Zero backend",
-        invalidRepo: "Enter owner/repo or a GitHub URL.", loading: (r) => `Loading ${r}...`,
-        notFound: "Not found (404)", rateLimit: "GitHub API limit (add token)", apiError: (s) => `GitHub API: ${s}`,
-        loadFailed: "Load failed.", needBuildFirst: "Build a deck first.", noReadme: "README.md is empty.",
-        readmeFallback: "See README.md.", defaultDesc: "Open-source repository.", noLangs: "No languages",
-        contentsUnavailable: "Files unavailable.", slide1Meta: "01 / Cover", openGithub: "GitHub ↗", branch: "Branch",
-        ownerKicker: "Author", slide2Meta: "02 / Overview", slide2Title: "What it does", sourceReadme: "Source: README.md",
-        slide3Meta: "03 / Stack", slide3Title: "Languages & metrics", lastPush: "Push", size: "Size", issues: "Issues",
-        release: "Release", created: "Created", archived: "Archived", active: "Active", slide4Meta: "04 / Files",
-        slide4Title: "Root structure", dirsLabel: "Folders", filesLabel: "Files", rootCount: (n) => `Items: ${n}`,
-        slide5Meta: "05 / Pulse", slide5Title: "Last 30 commits", commitsHint: "Recent commit activity",
-        slide6Meta: "06 / Releases", slide6Title: "Tags & CHANGELOG", noReleases: "No releases yet.",
-        slide7Meta: "07 / Start", slide7Title: "Quick start", quickStartSub: "Snippet from README or clone:", done: "Ready",
-        vsMeta: "VS / Battle", vsTitle: "Repository comparison", forks: "Forks",
-        note1: (r) => `Introduce ${r.full_name}: stars, license, and stack.",
-        note2: "README summary and media.", note3: "Language shares and last push.", note4: "Root folders and files.",
-        note5: "Branch activity.", note6: "Latest releases.", note7: "Run command.", noteVs: "Side-by-side A vs B."
-      },
-      uk: {
-        locale: "uk-UA", repoPlaceholder: "owner/repo або посилання", comparePlaceholder: "vs owner/repo (опц.)", build: "Зібрати",
-        styleStylish: "Стильний", styleStrict: "Суворий", styleFun: "Веселий", swipeHint: "Свайп або ← →",
-        tokenPlaceholder: "GitHub token", saveToken: "Зберегти", tokenSaved: "Токен збережено.",
-        prev: "← Назад", next: "Далі →", notes: "Суфлер", kiosk: "Кіоск", copyMd: "MD-картка",
-        copiedMd: "Markdown-картку скопійовано.", print: "PDF / Друк", exportHtml: "HTML",
-        readyMeta: "Готово", heroTitle: "Репозиторій як жива подача",
-        heroSub: "Введи <strong>owner/repo</strong> — зберемо деку з графіками, релізами, порівнянням і суфлером.",
-        heroBadges: ["7+ слайдів", "A vs B", "Commits SVG", "Суфлер і кіоск"], heroKicker: "Формат", heroBig: "DECK",
-        heroCaption: "Кеш 20 хв, URL-параметри, детектор заліза та експорт.", heroFooterLeft: "Client-side · Zero backend",
-        invalidRepo: "Вкажи owner/repo або посилання.", loading: (r) => `Завантажую ${r}...`,
-        notFound: "Не знайдено (404)", rateLimit: "Ліміт GitHub API (додай токен)", apiError: (s) => `GitHub API: ${s}`,
-        loadFailed: "Помилка завантаження.", needBuildFirst: "Спочатку збери презентацію.", noReadme: "README.md порожній.",
-        readmeFallback: "Див. README.md.", defaultDesc: "Open-source репозиторій.", noLangs: "Мови не визначено",
-        contentsUnavailable: "Файли недоступні.", slide1Meta: "01 / Обкладинка", openGithub: "GitHub ↗", branch: "Гілка",
-        ownerKicker: "Автор", slide2Meta: "02 / Суть", slide2Title: "Про що проєкт", sourceReadme: "Джерело: README.md",
-        slide3Meta: "03 / Стек", slide3Title: "Мови та метрики", lastPush: "Пуш", size: "Розмір", issues: "Issues",
-        release: "Реліз", created: "Створено", archived: "Archived", active: "Active", slide4Meta: "04 / Файли",
-        slide4Title: "Структура кореня", dirsLabel: "Папки", filesLabel: "Файли", rootCount: (n) => `Елементів: ${n}`,
-        slide5Meta: "05 / Пульс", slide5Title: "Останні 30 комітів", commitsHint: "Розподіл недавніх комітів",
-        slide6Meta: "06 / Релізи", slide6Title: "Теги та CHANGELOG", noReleases: "Релізів ще немає.",
-        slide7Meta: "07 / Старт", slide7Title: "Швидкий запуск", quickStartSub: "Сніпет з README або клон:", done: "Готово",
-        vsMeta: "VS / Баттл", vsTitle: "Порівняння репозиторіїв", forks: "Форки",
-        note1: (r) => `Представ ${r.full_name}: зірки, ліцензія та стек.",
-        note2: "Суть з README та медіа.", note3: "Частки мов і свіжість пушу.", note4: "Папки та файли в корені.",
-        note5: "Активність гілки.", note6: "Останні релізи.", note7: "Команда запуску.", noteVs: "Порівняння A vs B."
-      }
-    };
+    (function () {
+      const CACHE_TTL_MS = 20 * 60 * 1000;
+      const HW_TOKENS = ["ESP32", "ESP32-P4", "ESP32-C5", "ESP32-C6", "RISC-V", "USB", "I2S", "DAC", "UART", "SPI", "Wi-Fi", "Zigbee", "Thread", "BLE", "Linux", "Docker", "Rust", "Python", "WebAssembly", "Faust"];
+      const LANG_COLORS = {
+        JavaScript: "#f1e05a", TypeScript: "#3178c6", Python: "#3572A5", C: "#555555",
+        "C++": "#f34b7d", Rust: "#dea584", Go: "#00ADD8", HTML: "#e34c26",
+        CSS: "#563d7c", Shell: "#89e051", Java: "#b07219", Kotlin: "#A97BFF", Lua: "#000080"
+      };
+      const I18N = {
+        ru: {
+          locale: "ru-RU", repoPlaceholder: "owner/repo или ссылка", comparePlaceholder: "vs owner/repo (опц.)", build: "Собрать",
+          styleStylish: "Стиль", styleStrict: "Строгий", styleFun: "Весёлый", swipeHint: "Свайп или ← →",
+          tokenPlaceholder: "GitHub token", saveToken: "Сохранить", tokenSaved: "Токен сохранён.",
+          prev: "← Назад", next: "Далее →", notes: "Суфлёр", kiosk: "Киоск", copyMd: "MD-карточка",
+          copiedMd: "Markdown-карточка скопирована.", print: "PDF / Печать", exportHtml: "HTML",
+          readyMeta: "Готов", heroTitle: "Репозиторий как живая подача",
+          heroSub: "Введи <strong>owner/repo</strong> — соберём деку с графиками, релизами, сравнением и суфлёром.",
+          heroBadges: ["7+ слайдов", "A vs B", "Commits SVG", "Суфлёр и киоск"], heroKicker: "Формат", heroBig: "DECK",
+          heroCaption: "Кэш 20 мин, URL-параметры, детектор железа и экспорт.", heroFooterLeft: "Client-side · Zero backend",
+          invalidRepo: "Укажи owner/repo или ссылку на GitHub.", loading: (r) => "Загружаю " + r + "...",
+          notFound: "Не найдено (404)", rateLimit: "Лимит GitHub API (добавь токен)", apiError: (s) => "GitHub API: " + s,
+          loadFailed: "Ошибка загрузки.", needBuildFirst: "Сначала собери презентацию.", noReadme: "README.md пуст.",
+          readmeFallback: "См. README.md.", defaultDesc: "Open-source репозиторий.", noLangs: "Языки не определены",
+          contentsUnavailable: "Список файлов недоступен.", slide1Meta: "01 / Обложка", openGithub: "GitHub ↗", branch: "Ветка",
+          ownerKicker: "Автор", slide2Meta: "02 / Суть", slide2Title: "О чём проект", sourceReadme: "Источник: README.md",
+          slide3Meta: "03 / Стек", slide3Title: "Языки и метрики", lastPush: "Пуш", size: "Размер", issues: "Issues",
+          release: "Релиз", created: "Создан", archived: "Archived", active: "Active", slide4Meta: "04 / Файлы",
+          slide4Title: "Структура корня", dirsLabel: "Папки", filesLabel: "Файлы", rootCount: (n) => "Элементов: " + n,
+          slide5Meta: "05 / Пульс", slide5Title: "Последние 30 коммитов", commitsHint: "Распределение недавних коммитов",
+          slide6Meta: "06 / Релизы", slide6Title: "Теги и CHANGELOG", noReleases: "Релизов пока нет.",
+          slide7Meta: "07 / Старт", slide7Title: "Быстрый запуск", quickStartSub: "Сниппет из README или клон:", done: "Готово",
+          vsMeta: "VS / Баттл", vsTitle: "Сравнение репозиториев", forks: "Форки",
+          note1: (r) => "Представь " + r.full_name + ": звёзды, лицензия и стек.",
+          note2: "Суть из README и медиа.", note3: "Доли языков и свежесть пуша.", note4: "Папки и файлы в корне.",
+          note5: "Активность ветки.", note6: "Последние релизы.", note7: "Команда запуска.", noteVs: "Сравнение A vs B."
+        },
+        en: {
+          locale: "en-US", repoPlaceholder: "owner/repo or URL", comparePlaceholder: "vs owner/repo (opt.)", build: "Build",
+          styleStylish: "Stylish", styleStrict: "Strict", styleFun: "Fun", swipeHint: "Swipe or ← →",
+          tokenPlaceholder: "GitHub token", saveToken: "Save", tokenSaved: "Token saved.",
+          prev: "← Prev", next: "Next →", notes: "Notes", kiosk: "Kiosk", copyMd: "MD card",
+          copiedMd: "Markdown card copied.", print: "PDF / Print", exportHtml: "HTML",
+          readyMeta: "Ready", heroTitle: "Repositories framed like a real deck",
+          heroSub: "Enter <strong>owner/repo</strong> to build slides with charts, releases, comparison, and notes.",
+          heroBadges: ["7+ slides", "A vs B", "Commits SVG", "Notes & kiosk"], heroKicker: "Format", heroBig: "DECK",
+          heroCaption: "20m cache, URL params, hardware tags, and export.", heroFooterLeft: "Client-side · Zero backend",
+          invalidRepo: "Enter owner/repo or a GitHub URL.", loading: (r) => "Loading " + r + "...",
+          notFound: "Not found (404)", rateLimit: "GitHub API limit (add token)", apiError: (s) => "GitHub API: " + s,
+          loadFailed: "Load failed.", needBuildFirst: "Build a deck first.", noReadme: "README.md is empty.",
+          readmeFallback: "See README.md.", defaultDesc: "Open-source repository.", noLangs: "No languages",
+          contentsUnavailable: "Files unavailable.", slide1Meta: "01 / Cover", openGithub: "GitHub ↗", branch: "Branch",
+          ownerKicker: "Author", slide2Meta: "02 / Overview", slide2Title: "What it does", sourceReadme: "Source: README.md",
+          slide3Meta: "03 / Stack", slide3Title: "Languages & metrics", lastPush: "Push", size: "Size", issues: "Issues",
+          release: "Release", created: "Created", archived: "Archived", active: "Active", slide4Meta: "04 / Files",
+          slide4Title: "Root structure", dirsLabel: "Folders", filesLabel: "Files", rootCount: (n) => "Items: " + n,
+          slide5Meta: "05 / Pulse", slide5Title: "Last 30 commits", commitsHint: "Recent commit activity",
+          slide6Meta: "06 / Releases", slide6Title: "Tags & CHANGELOG", noReleases: "No releases yet.",
+          slide7Meta: "07 / Start", slide7Title: "Quick start", quickStartSub: "Snippet from README or clone:", done: "Ready",
+          vsMeta: "VS / Battle", vsTitle: "Repository comparison", forks: "Forks",
+          note1: (r) => "Introduce " + r.full_name + ": stars, license, and stack.",
+          note2: "README summary and media.", note3: "Language shares and last push.", note4: "Root folders and files.",
+          note5: "Branch activity.", note6: "Latest releases.", note7: "Run command.", noteVs: "Side-by-side A vs B."
+        },
+        uk: {
+          locale: "uk-UA", repoPlaceholder: "owner/repo або посилання", comparePlaceholder: "vs owner/repo (опц.)", build: "Зібрати",
+          styleStylish: "Стильний", styleStrict: "Суворий", styleFun: "Веселий", swipeHint: "Свайп або ← →",
+          tokenPlaceholder: "GitHub token", saveToken: "Зберегти", tokenSaved: "Токен збережено.",
+          prev: "← Назад", next: "Далі →", notes: "Суфлер", kiosk: "Кіоск", copyMd: "MD-картка",
+          copiedMd: "Markdown-картку скопійовано.", print: "PDF / Друк", exportHtml: "HTML",
+          readyMeta: "Готово", heroTitle: "Репозиторій як жива подача",
+          heroSub: "Введи <strong>owner/repo</strong> — зберемо деку з графіками, релізами, порівнянням і суфлером.",
+          heroBadges: ["7+ слайдів", "A vs B", "Commits SVG", "Суфлер і кіоск"], heroKicker: "Формат", heroBig: "DECK",
+          heroCaption: "Кеш 20 хв, URL-параметри, детектор заліза та експорт.", heroFooterLeft: "Client-side · Zero backend",
+          invalidRepo: "Вкажи owner/repo або посилання.", loading: (r) => "Завантажую " + r + "...",
+          notFound: "Не знайдено (404)", rateLimit: "Ліміт GitHub API (додай токен)", apiError: (s) => "GitHub API: " + s,
+          loadFailed: "Помилка завантаження.", needBuildFirst: "Спочатку збери презентацію.", noReadme: "README.md порожній.",
+          readmeFallback: "Див. README.md.", defaultDesc: "Open-source репозиторій.", noLangs: "Мови не визначено",
+          contentsUnavailable: "Файли недоступні.", slide1Meta: "01 / Обкладинка", openGithub: "GitHub ↗", branch: "Гілка",
+          ownerKicker: "Автор", slide2Meta: "02 / Суть", slide2Title: "Про що проєкт", sourceReadme: "Джерело: README.md",
+          slide3Meta: "03 / Стек", slide3Title: "Мови та метрики", lastPush: "Пуш", size: "Розмір", issues: "Issues",
+          release: "Реліз", created: "Створено", archived: "Archived", active: "Active", slide4Meta: "04 / Файли",
+          slide4Title: "Структура кореня", dirsLabel: "Папки", filesLabel: "Файли", rootCount: (n) => "Елементів: " + n,
+          slide5Meta: "05 / Пульс", slide5Title: "Останні 30 комітів", commitsHint: "Розподіл недавніх комітів",
+          slide6Meta: "06 / Релізи", slide6Title: "Теги та CHANGELOG", noReleases: "Релізів ще немає.",
+          slide7Meta: "07 / Старт", slide7Title: "Швидкий запуск", quickStartSub: "Сніпет з README або клон:", done: "Готово",
+          vsMeta: "VS / Баттл", vsTitle: "Порівняння репозиторіїв", forks: "Форки",
+          note1: (r) => "Представ " + r.full_name + ": зірки, ліцензія та стек.",
+          note2: "Суть з README та медіа.", note3: "Частки мов і свіжість пушу.", note4: "Папки та файли в корені.",
+          note5: "Активність гілки.", note6: "Останні релізи.", note7: "Команда запуску.", noteVs: "Порівняння A vs B."
+        }
+      };
 
-    try {
       const el = (id) => document.getElementById(id);
       const repoInput = el("repoInput"), compareInput = el("compareInput"), tokenInput = el("tokenInput");
       const statusEl = el("status"), slideFrame = el("slideFrame"), dotsEl = el("dots");
 
-      const params = new URLSearchParams(location.search);
-      let lang = ["ru", "en", "uk"].includes(params.get("lang")) ? params.get("lang") : (["ru", "en", "uk"].includes(localStorage.getItem("repoglow_lang")) ? localStorage.getItem("repoglow_lang") : "ru");
-      let styleMode = ["stylish", "strict", "fun"].includes(params.get("style")) ? params.get("style") : (["stylish", "strict", "fun"].includes(localStorage.getItem("repoglow_style")) ? localStorage.getItem("repoglow_style") : "stylish");
+      function safeGetStorage(key) { try { return localStorage.getItem(key); } catch { return null; } }
+      function safeSetStorage(key, val) { try { localStorage.setItem(key, val); } catch {} }
+
+      const params = new URLSearchParams(location.search || "");
+      let lang = ["ru", "en", "uk"].includes(params.get("lang")) ? params.get("lang") : (["ru", "en", "uk"].includes(safeGetStorage("repoglow_lang")) ? safeGetStorage("repoglow_lang") : "ru");
+      let styleMode = ["stylish", "strict", "fun"].includes(params.get("style")) ? params.get("style") : (["stylish", "strict", "fun"].includes(safeGetStorage("repoglow_style")) ? safeGetStorage("repoglow_style") : "stylish");
       let aspectMode = params.get("aspect") === "9x16" ? "9x16" : "16x9";
-      let notesOpen = false, lastBundle = null, slides = [], notes = [], current = 0, touchStartX = 0;
+      let notesOpen = false, lastBundle = null, slides = [], notes = [], current = 0, touchStartX = 0, usedParamSlide = false;
 
       if (params.get("repo")) repoInput.value = params.get("repo");
       if (params.get("compare")) compareInput.value = params.get("compare");
-      const savedToken = localStorage.getItem("repoglow_gh_token") || "";
+      const savedToken = safeGetStorage("repoglow_gh_token") || "";
       if (savedToken) tokenInput.value = savedToken;
 
       const t = () => I18N[lang] || I18N.ru;
-      const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-      function setStatus(msg, err = false) { statusEl.textContent = msg; statusEl.className = "status show" + (err ? " err" : ""); }
+      const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      function setStatus(msg, err) { statusEl.textContent = msg; statusEl.className = "status show" + (err ? " err" : ""); }
       function clearStatus() { statusEl.className = "status"; }
+
       function parseRepo(raw) {
-        const c = (raw || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+        const c = String(raw || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
         const p = c.split("/").filter(Boolean);
         return p.length < 2 ? null : { owner: p[0], repo: p[1] };
       }
+
       function syncUrl() {
-        const u = new URL(location.href);
-        u.searchParams.set("repo", repoInput.value.trim());
-        if (compareInput.value.trim()) u.searchParams.set("compare", compareInput.value.trim()); else u.searchParams.delete("compare");
-        u.searchParams.set("style", styleMode); u.searchParams.set("lang", lang); u.searchParams.set("aspect", aspectMode);
-        if (slides.length) u.searchParams.set("slide", String(current + 1));
-        history.replaceState(null, "", u.toString());
+        try {
+          const u = new URL(location.href);
+          u.searchParams.set("repo", repoInput.value.trim());
+          if (compareInput.value.trim()) u.searchParams.set("compare", compareInput.value.trim()); else u.searchParams.delete("compare");
+          u.searchParams.set("style", styleMode); u.searchParams.set("lang", lang); u.searchParams.set("aspect", aspectMode);
+          if (slides.length) u.searchParams.set("slide", String(current + 1));
+          history.replaceState(null, "", u.toString());
+        } catch {}
       }
+
       async function ghFetch(url) {
         const key = "repoglow_cache:" + url;
-        try {
-          const raw = localStorage.getItem(key);
-          if (raw) { const obj = JSON.parse(raw); if (Date.now() - obj.ts < CACHE_TTL_MS) return obj.data; }
-        } catch {}
+        const cached = safeGetStorage(key);
+        if (cached) {
+          try { const obj = JSON.parse(cached); if (Date.now() - obj.ts < CACHE_TTL_MS) return obj.data; } catch {}
+        }
         const d = t(), headers = { Accept: "application/vnd.github+json" };
-        const token = (localStorage.getItem("repoglow_gh_token") || "").trim();
+        const token = (safeGetStorage("repoglow_gh_token") || "").trim();
         if (token) headers.Authorization = "Bearer " + token;
         const res = await fetch(url, { headers });
         if (!res.ok) throw new Error(res.status === 404 ? d.notFound : res.status === 403 ? d.rateLimit : d.apiError(res.status));
         const data = await res.json();
-        try { localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data })); } catch {}
+        safeSetStorage(key, JSON.stringify({ ts: Date.now(), data }));
         return data;
       }
+
       function decodeBase64(b64) {
-        const bin = atob(b64.replace(/\s+/g, ""));
-        const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        const bin = atob(String(b64 || "").replace(/\s+/g, ""));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         return new TextDecoder().decode(bytes);
       }
+
       function detectHardware(text, files) {
         const hay = (text + " " + files.map((f) => f.name).join(" ")).toUpperCase();
-        return HW_TOKENS.filter((tok) => hay.includes(tok.toUpperCase())).slice(0, 6);
+        return HW_TOKENS.filter((tok) => hay.indexOf(tok.toUpperCase()) !== -1).slice(0, 6);
       }
+
       function extractReadme(md, owner, repo, branch) {
         const d = t();
         if (!md) return { summary: d.noReadme, headings: [], code: "", images: [] };
         const codeMatch = md.match(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/);
-        const images = [...md.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map((m) => m[1])
-          .filter((u) => !u.includes("shields.io") && !u.includes("badge"))
-          .map((u) => /^https?:\/\//i.test(u) ? u : "https://raw.githubusercontent.com/" + owner + "/" + repo + "/" + branch + "/" + u.replace(/^\.?\//, ""))
-          .slice(0, 3);
-        const stripped = md.replace(/```[\s\S]*?```/g, "").replace(/!\[.*?\]\(.*?\)/g, "");
-        const headings = [...stripped.matchAll(/^#{2,3}\s+(.+)$/gm)].map((m) => m[1].replace(/[#*_`]/g, "").trim()).filter(Boolean).slice(0, 6);
-        const paras = stripped.split(/\n\s*\n/).map((p) => p.replace(/^#+.*$/gm, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`>]/g, "").trim()).filter((p) => p.length > 25 && !p.startsWith("<"));
-        return { summary: (paras[0] || d.readmeFallback).slice(0, 380), headings, code: codeMatch ? codeMatch[1].trim().slice(0, 650) : "", images };
+        const images = [];
+        const imgRe = /!\[[^\]]*\]\(([^)\s]+)\)/g;
+        let m;
+        while ((m = imgRe.exec(md)) && images.length < 3) {
+          const u = m[1];
+          if (u.indexOf("shields.io") !== -1 || u.indexOf("badge") !== -1) continue;
+          const full = /^https?:\/\//i.test(u) ? u : "https://raw.githubusercontent.com/" + owner + "/" + repo + "/" + branch + "/" + u.replace(/^\.?\//, "");
+          images.push(full);
+        }
+        const stripped = md.replace(/```[\s\S]*?```/g, "").replace(/!\[[^\]]*\]\([^)]*\)/g, "");
+        const headings = [];
+        const hRe = /^#{2,3}\s+(.+)$/gm;
+        while ((m = hRe.exec(stripped)) && headings.length < 6) {
+          const clean = m[1].replace(/[#*_`]/g, "").trim();
+          if (clean) headings.push(clean);
+        }
+        const paras = stripped.split(/\n\s*\n/).map((p) => p.replace(/^#+.*$/gm, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`>]/g, "").trim()).filter((p) => p.length > 25 && p.charAt(0) !== "<");
+        return { summary: (paras[0] || d.readmeFallback).slice(0, 380), headings: headings, code: codeMatch ? codeMatch[1].trim().slice(0, 650) : "", images: images };
       }
+
       function donutSvg(entries, total) {
-        if (!total) return `<svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="48" fill="none" stroke="#475569" stroke-width="16"/></svg>`;
-        const r = 48, c = 2 * Math.PI * r; let off = 0;
-        const segs = entries.slice(0, 6).map(([n, b]) => {
+        if (!total) return "<svg viewBox='0 0 140 140'><circle cx='70' cy='70' r='48' fill='none' stroke='#475569' stroke-width='16'/></svg>";
+        const r = 48, c = 2 * Math.PI * r; let off = 0, segs = "";
+        entries.slice(0, 6).forEach(([n, b]) => {
           const len = (b / total) * c, col = LANG_COLORS[n] || "#64748b";
-          const s = `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${col}" stroke-width="16" stroke-dasharray="${len.toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)"/>`;
-          off += len; return s;
-        }).join("");
-        return `<svg viewBox="0 0 140 140">${segs}<text x="70" y="75" text-anchor="middle" fill="currentColor" font-size="16" font-weight="800">${entries.length}</text></svg>`;
+          segs += "<circle cx='70' cy='70' r='" + r + "' fill='none' stroke='" + col + "' stroke-width='16' stroke-dasharray='" + len.toFixed(1) + " " + c.toFixed(1) + "' stroke-dashoffset='" + (-off).toFixed(1) + "' transform='rotate(-90 70 70)'/>";
+          off += len;
+        });
+        return "<svg viewBox='0 0 140 140'>" + segs + "<text x='70' y='75' text-anchor='middle' fill='currentColor' font-size='16' font-weight='800'>" + entries.length + "</text></svg>";
       }
+
       function commitsSvg(commits) {
-        if (!Array.isArray(commits) || !commits.length) return `<svg viewBox="0 0 600 150"><text x="300" y="80" text-anchor="middle" fill="currentColor" font-size="14">No commit history</text></svg>`;
-        const buckets = Array(15).fill(0);
-        commits.slice(0, 30).forEach((c, i) => { buckets[Math.floor(i / 2)] += 1; });
-        const max = Math.max(...buckets, 1);
+        if (!Array.isArray(commits) || !commits.length) return "<svg viewBox='0 0 600 150'><text x='300' y='80' text-anchor='middle' fill='currentColor' font-size='14'>No commit history</text></svg>";
+        const buckets = new Array(15).fill(0);
+        commits.slice(0, 30).forEach((_, i) => { buckets[Math.floor(i / 2)] += 1; });
+        const max = Math.max.apply(null, buckets.concat([1]));
         const bars = buckets.map((v, i) => {
           const h = Math.max(10, Math.round((v / max) * 110));
-          return `<rect x="${18 + i * 38}" y="${128 - h}" width="26" height="${h}" rx="4" fill="${i % 2 ? "var(--accent)" : "var(--accent-2)"}"/>`;
+          const col = i % 2 ? "var(--accent)" : "var(--accent-2)";
+          return "<rect x='" + (18 + i * 38) + "' y='" + (128 - h) + "' width='26' height='" + h + "' rx='4' fill='" + col + "'/>";
         }).join("");
-        return `<svg viewBox="0 0 600 150">${bars}</svg>`;
+        return "<svg viewBox='0 0 600 150'>" + bars + "</svg>";
       }
+
       function fmtDate(iso) {
-        try { return new Date(iso).toLocaleDateString(t().locale, { year: "numeric", month: "short", day: "numeric" }); } catch { return iso; }
+        try { return new Date(iso).toLocaleDateString(t().locale, { year: "numeric", month: "short", day: "numeric" }); } catch { return iso || "—"; }
       }
+
+      function heroHtml() {
+        const d = t();
+        const badges = d.heroBadges.map((b, i) => "<span class='badge" + (i === 0 ? " accent" : "") + "'>" + esc(b) + "</span>").join("");
+        return (
+          "<div class='slide-meta'><span>RepoGlow Deck</span><span>" + esc(d.readyMeta) + "</span></div>" +
+          "<div class='cover-layout'><div><h2 class='slide-title'>" + esc(d.heroTitle) + "</h2><p class='slide-sub'>" + d.heroSub + "</p><div class='badges'>" + badges + "</div></div>" +
+          "<div class='poster-panel'><div class='poster-kicker'>" + esc(d.heroKicker) + "</div><div class='poster-big'>" + esc(d.heroBig) + "</div><div class='poster-caption'>" + esc(d.heroCaption) + "</div></div></div>" +
+          "<div class='slide-footer'><span>" + esc(d.heroFooterLeft) + "</span><span>kniajevich.github.io/RepoGlow</span></div>"
+        );
+      }
+
       function buildDeck(bundle) {
-        const d = t(), { primary, compare } = bundle;
-        const { repo, langs, contents, readmeText, releases, commits } = primary;
+        const d = t(), primary = bundle.primary, compare = bundle.compare;
+        const repo = primary.repo, langs = primary.langs || {}, contents = primary.contents || [];
+        const releases = primary.releases || [], commits = primary.commits || [];
         const files = Array.isArray(contents) ? contents.slice(0, 18) : [];
-        const readme = extractReadme(readmeText, repo.owner.login, repo.name, repo.default_branch);
-        const hw = detectHardware(readmeText + " " + (repo.description || ""), files);
-        const totalBytes = Object.values(langs).reduce((a, b) => a + b, 0);
-        const langEntries = Object.entries(langs).sort((a, b) => b[1] - a[1]);
-        const langBar = totalBytes ? langEntries.map(([n, b]) => `<div style="width:${((b / totalBytes) * 100).toFixed(2)}%;background:${LANG_COLORS[n] || "#64748b"}"></div>`).join("") : "";
-        const langList = totalBytes ? langEntries.slice(0, 8).map(([n, b]) => `<span><i class="lang-dot" style="background:${LANG_COLORS[n] || "#64748b"}"></i>${esc(n)} ${((b / totalBytes) * 100).toFixed(1)}%</span>`).join("") : `<span>${esc(d.noLangs)}</span>`;
+        const ownerLogin = (repo.owner && repo.owner.login) || "";
+        const readme = extractReadme(primary.readmeText || "", ownerLogin, repo.name, repo.default_branch || "main");
+        const hw = detectHardware((primary.readmeText || "") + " " + (repo.description || ""), files);
+        const totalBytes = Object.keys(langs).reduce((a, k) => a + (langs[k] || 0), 0);
+        const langEntries = Object.keys(langs).map((k) => [k, langs[k]]).sort((a, b) => b[1] - a[1]);
+        const langBar = totalBytes ? langEntries.map(([n, b]) => "<div style='width:" + ((b / totalBytes) * 100).toFixed(2) + "%;background:" + (LANG_COLORS[n] || "#64748b") + "'></div>").join("") : "";
+        const langList = totalBytes ? langEntries.slice(0, 8).map(([n, b]) => "<span><i class='lang-dot' style='background:" + (LANG_COLORS[n] || "#64748b") + "'></i>" + esc(n) + " " + ((b / totalBytes) * 100).toFixed(1) + "%</span>").join("") : "<span>" + esc(d.noLangs) + "</span>";
         const dirs = files.filter((f) => f.type === "dir").length, fls = files.length - dirs;
         const dirPct = files.length ? (dirs / files.length) * 100 : 50;
         const relList = Array.isArray(releases) ? releases.slice(0, 3) : [];
-        const quickStart = readme.code || `git clone ${repo.clone_url}\ncd ${repo.name}`;
+        const quickStart = readme.code || ("git clone " + repo.clone_url + "\ncd " + repo.name);
 
-        const list = [
-          `<div class="slide-meta"><span>${esc(d.slide1Meta)}</span><span>${esc(repo.full_name)}</span></div><div class="cover-layout"><div><h2 class="slide-title">${esc(repo.name)}</h2><p class="slide-sub">${esc(repo.description || d.defaultDesc)}</p><div class="badges"><span class="badge accent">★ ${repo.stargazers_count}</span><span class="badge">⑂ ${repo.forks_count}</span>${repo.language ? `<span class="badge">${esc(repo.language)}</span>` : ""}${hw.map((h) => `<span class="badge hw">${esc(h)}</span>`).join("")}</div></div><div class="poster-panel"><div class="poster-kicker">${esc(d.ownerKicker)}</div><div class="poster-big">@${esc(repo.owner?.login || "")}</div><div class="poster-caption">${esc(d.branch)}: <strong>${esc(repo.default_branch)}</strong></div></div></div><div class="slide-footer"><a href="${esc(repo.html_url)}" target="_blank" rel="noopener">${esc(d.openGithub)}</a><span>${esc(repo.full_name)}</span></div>`,
-          `<div class="slide-meta"><span>${esc(d.slide2Meta)}</span><span>README.md</span></div><div><h2 class="slide-title">${esc(d.slide2Title)}</h2><p class="slide-sub">${esc(readme.summary)}</p>${readme.headings.length ? `<ul class="readme-list">${readme.headings.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}${readme.images.length ? `<div class="readme-media">${readme.images.map((src) => `<img src="${esc(src)}" alt="media" loading="lazy" onerror="this.remove()" />`).join("")}</div>` : ""}</div><div class="slide-footer"><span>${esc(d.sourceReadme)}</span><span>${esc(repo.full_name)}</span></div>`,
-          `<div class="slide-meta"><span>${esc(d.slide3Meta)}</span><span>Analytics</span></div><div><h2 class="slide-title">${esc(d.slide3Title)}</h2><div class="analytics-grid"><div style="width:150px;height:150px">${donutSvg(langEntries, totalBytes)}</div><div><div class="lang-bar">${langBar}</div><div class="lang-list">${langList}</div></div></div><div class="grid-2"><div class="card"><h3>${esc(d.lastPush)}</h3><div class="val">${esc(fmtDate(repo.pushed_at))}</div></div><div class="card"><h3>${esc(d.size)}</h3><div class="val">${(repo.size / 1024).toFixed(2)} MB</div></div><div class="card"><h3>${esc(d.issues)}</h3><div class="val">${repo.open_issues_count}</div></div><div class="card"><h3>${esc(d.release)}</h3><div class="val">${esc(relList[0]?.tag_name || "—")}</div></div></div></div><div class="slide-footer"><span>${esc(d.created)}: ${esc(fmtDate(repo.created_at))}</span><span>${repo.archived ? esc(d.archived) : esc(d.active)}</span></div>`,
-          `<div class="slide-meta"><span>${esc(d.slide4Meta)}</span><span>Root Tree</span></div><div><h2 class="slide-title">${esc(d.slide4Title)}</h2><div class="badges" style="margin-top:0"><span class="badge accent">📁 ${esc(d.dirsLabel)}: ${dirs}</span><span class="badge">📄 ${esc(d.filesLabel)}: ${fls}</span></div><div class="tree-bar"><div style="width:${dirPct.toFixed(1)}%;background:var(--accent)"></div><div style="width:${(100 - dirPct).toFixed(1)}%;background:var(--accent-2)"></div></div><div class="file-list">${files.length ? files.map((f) => `<div class="file-item">${f.type === "dir" ? "📁" : "📄"} ${esc(f.name)}</div>`).join("") : `<p class="slide-sub">${esc(d.contentsUnavailable)}</p>`}</div></div><div class="slide-footer"><span>${esc(d.rootCount(files.length))}</span><span>${esc(repo.default_branch)}</span></div>`,
-          `<div class="slide-meta"><span>${esc(d.slide5Meta)}</span><span>Commits</span></div><div><h2 class="slide-title">${esc(d.slide5Title)}</h2><p class="slide-sub">${esc(d.commitsHint)}</p><div class="chart-box">${commitsSvg(commits)}</div></div><div class="slide-footer"><span>Sample: ${Array.isArray(commits) ? commits.length : 0}</span><span>${esc(repo.default_branch)}</span></div>`,
-          `<div class="slide-meta"><span>${esc(d.slide6Meta)}</span><span>Releases</span></div><div><h2 class="slide-title">${esc(d.slide6Title)}</h2>${relList.length ? relList.map((r) => `<div class="rel-item"><strong>${esc(r.tag_name)}</strong> · ${esc(r.name || "")} · <span style="color:var(--muted)">${esc(fmtDate(r.published_at || r.created_at))}</span>${r.body ? `<pre>${esc(r.body.slice(0, 320))}</pre>` : ""}</div>`).join("") : `<p class="slide-sub">${esc(d.noReleases)}</p>`}</div><div class="slide-footer"><span>${esc(repo.full_name)}</span><span>${relList.length}</span></div>`,
-          `<div class="slide-meta"><span>${esc(d.slide7Meta)}</span><span>Quick Start</span></div><div><h2 class="slide-title">${esc(d.slide7Title)}</h2><p class="slide-sub">${esc(d.quickStartSub)}</p><pre><code>${esc(quickStart)}</code></pre></div><div class="slide-footer"><a href="${esc(repo.html_url)}" target="_blank" rel="noopener">${esc(repo.html_url)}</a><span>${esc(d.done)}</span></div>`
-        ];
+        const s1 = "<div class='slide-meta'><span>" + esc(d.slide1Meta) + "</span><span>" + esc(repo.full_name) + "</span></div>" +
+          "<div class='cover-layout'><div><h2 class='slide-title'>" + esc(repo.name) + "</h2><p class='slide-sub'>" + esc(repo.description || d.defaultDesc) + "</p>" +
+          "<div class='badges'><span class='badge accent'>★ " + repo.stargazers_count + "</span><span class='badge'>⑂ " + repo.forks_count + "</span>" +
+          (repo.language ? "<span class='badge'>" + esc(repo.language) + "</span>" : "") +
+          hw.map((h) => "<span class='badge hw'>" + esc(h) + "</span>").join("") + "</div></div>" +
+          "<div class='poster-panel'><div class='poster-kicker'>" + esc(d.ownerKicker) + "</div><div class='poster-big'>@" + esc(ownerLogin) + "</div><div class='poster-caption'>" + esc(d.branch) + ": <strong>" + esc(repo.default_branch) + "</strong></div></div></div>" +
+          "<div class='slide-footer'><a href='" + esc(repo.html_url) + "' target='_blank' rel='noopener'>" + esc(d.openGithub) + "</a><span>" + esc(repo.full_name) + "</span></div>";
+
+        const s2 = "<div class='slide-meta'><span>" + esc(d.slide2Meta) + "</span><span>README.md</span></div>" +
+          "<div><h2 class='slide-title'>" + esc(d.slide2Title) + "</h2><p class='slide-sub'>" + esc(readme.summary) + "</p>" +
+          (readme.headings.length ? "<ul class='readme-list'>" + readme.headings.map((h) => "<li>" + esc(h) + "</li>").join("") + "</ul>" : "") +
+          (readme.images.length ? "<div class='readme-media'>" + readme.images.map((src) => "<img src='" + esc(src) + "' alt='media' loading='lazy' onerror='this.remove()' />") + "</div>" : "") + "</div>" +
+          "<div class='slide-footer'><span>" + esc(d.sourceReadme) + "</span><span>" + esc(repo.full_name) + "</span></div>";
+
+        const s3 = "<div class='slide-meta'><span>" + esc(d.slide3Meta) + "</span><span>Analytics</span></div>" +
+          "<div><h2 class='slide-title'>" + esc(d.slide3Title) + "</h2><div class='analytics-grid'><div style='width:150px;height:150px'>" + donutSvg(langEntries, totalBytes) + "</div>" +
+          "<div><div class='lang-bar'>" + langBar + "</div><div class='lang-list'>" + langList + "</div></div></div>" +
+          "<div class='grid-2'><div class='card'><h3>" + esc(d.lastPush) + "</h3><div class='val'>" + esc(fmtDate(repo.pushed_at)) + "</div></div>" +
+          "<div class='card'><h3>" + esc(d.size) + "</h3><div class='val'>" + (repo.size / 1024).toFixed(2) + " MB</div></div>" +
+          "<div class='card'><h3>" + esc(d.issues) + "</h3><div class='val'>" + repo.open_issues_count + "</div></div>" +
+          "<div class='card'><h3>" + esc(d.release) + "</h3><div class='val'>" + esc((relList[0] && relList[0].tag_name) || "—") + "</div></div></div></div>" +
+          "<div class='slide-footer'><span>" + esc(d.created) + ": " + esc(fmtDate(repo.created_at)) + "</span><span>" + esc(repo.archived ? d.archived : d.active) + "</span></div>";
+
+        const s4 = "<div class='slide-meta'><span>" + esc(d.slide4Meta) + "</span><span>Root Tree</span></div>" +
+          "<div><h2 class='slide-title'>" + esc(d.slide4Title) + "</h2><div class='badges' style='margin-top:0'><span class='badge accent'>📁 " + esc(d.dirsLabel) + ": " + dirs + "</span><span class='badge'>📄 " + esc(d.filesLabel) + ": " + fls + "</span></div>" +
+          "<div class='tree-bar'><div style='width:" + dirPct.toFixed(1) + "%;background:var(--accent)'></div><div style='width:" + (100 - dirPct).toFixed(1) + "%;background:var(--accent-2)'></div></div>" +
+          "<div class='file-list'>" + (files.length ? files.map((f) => "<div class='file-item'>" + (f.type === "dir" ? "📁" : "📄") + " " + esc(f.name) + "</div>").join("") : "<p class='slide-sub'>" + esc(d.contentsUnavailable) + "</p>") + "</div></div>" +
+          "<div class='slide-footer'><span>" + esc(d.rootCount(files.length)) + "</span><span>" + esc(repo.default_branch) + "</span></div>";
+
+        const s5 = "<div class='slide-meta'><span>" + esc(d.slide5Meta) + "</span><span>Commits</span></div>" +
+          "<div><h2 class='slide-title'>" + esc(d.slide5Title) + "</h2><p class='slide-sub'>" + esc(d.commitsHint) + "</p><div class='chart-box'>" + commitsSvg(commits) + "</div></div>" +
+          "<div class='slide-footer'><span>Sample: " + commits.length + "</span><span>" + esc(repo.default_branch) + "</span></div>";
+
+        const s6 = "<div class='slide-meta'><span>" + esc(d.slide6Meta) + "</span><span>Releases</span></div>" +
+          "<div><h2 class='slide-title'>" + esc(d.slide6Title) + "</h2>" +
+          (relList.length ? relList.map((r) => "<div class='rel-item'><strong>" + esc(r.tag_name) + "</strong> · " + esc(r.name || "") + " · <span style='color:var(--muted)'>" + esc(fmtDate(r.published_at || r.created_at)) + "</span>" + (r.body ? "<pre>" + esc(r.body.slice(0, 320)) + "</pre>" : "") + "</div>").join("") : "<p class='slide-sub'>" + esc(d.noReleases) + "</p>") + "</div>" +
+          "<div class='slide-footer'><span>" + esc(repo.full_name) + "</span><span>" + relList.length + "</span></div>";
+
+        const s7 = "<div class='slide-meta'><span>" + esc(d.slide7Meta) + "</span><span>Quick Start</span></div>" +
+          "<div><h2 class='slide-title'>" + esc(d.slide7Title) + "</h2><p class='slide-sub'>" + esc(d.quickStartSub) + "</p><pre><code>" + esc(quickStart) + "</code></pre></div>" +
+          "<div class='slide-footer'><a href='" + esc(repo.html_url) + "' target='_blank' rel='noopener'>" + esc(repo.html_url) + "</a><span>" + esc(d.done) + "</span></div>";
+
+        const list = [s1, s2, s3, s4, s5, s6, s7];
         const noteList = [d.note1(repo), d.note2, d.note3, d.note4, d.note5, d.note6, d.note7];
-        if (compare?.repo) {
+
+        if (compare && compare.repo) {
           const b = compare.repo;
-          list.push(`<div class="slide-meta"><span>${esc(d.vsMeta)}</span><span>A vs B</span></div><div><h2 class="slide-title">${esc(d.vsTitle)}</h2><div class="vs-grid"><div class="card"><h3>A</h3><div class="val">${esc(repo.full_name)}</div><p class="slide-sub">★ ${repo.stargazers_count} · ${esc(d.forks)} ${repo.forks_count} · ${esc(repo.language || "—")}</p></div><div class="card"><h3>B</h3><div class="val">${esc(b.full_name)}</div><p class="slide-sub">★ ${b.stargazers_count} · ${esc(d.forks)} ${b.forks_count} · ${esc(b.language || "—")}</p></div></div></div><div class="slide-footer"><span>${esc(fmtDate(repo.pushed_at))}</span><span>${esc(fmtDate(b.pushed_at))}</span></div>`);
+          list.push(
+            "<div class='slide-meta'><span>" + esc(d.vsMeta) + "</span><span>A vs B</span></div>" +
+            "<div><h2 class='slide-title'>" + esc(d.vsTitle) + "</h2><div class='vs-grid'>" +
+            "<div class='card'><h3>A</h3><div class='val'>" + esc(repo.full_name) + "</div><p class='slide-sub'>★ " + repo.stargazers_count + " · " + esc(d.forks) + " " + repo.forks_count + " · " + esc(repo.language || "—") + "</p></div>" +
+            "<div class='card'><h3>B</h3><div class='val'>" + esc(b.full_name) + "</div><p class='slide-sub'>★ " + b.stargazers_count + " · " + esc(d.forks) + " " + b.forks_count + " · " + esc(b.language || "—") + "</p></div>" +
+            "</div></div><div class='slide-footer'><span>" + esc(fmtDate(repo.pushed_at)) + "</span><span>" + esc(fmtDate(b.pushed_at)) + "</span></div>"
+          );
           noteList.push(d.noteVs);
         }
-        return { list, noteList };
+        return { list: list, noteList: noteList };
       }
-      function heroHtml() {
-        const d = t();
-        return `<div class="slide-meta"><span>RepoGlow Deck</span><span>${esc(d.readyMeta)}</span></div><div class="cover-layout"><div><h2 class="slide-title">${esc(d.heroTitle)}</h2><p class="slide-sub">${d.heroSub}</p><div class="badges">${d.heroBadges.map((b, i) => `<span class="badge${i === 0 ? " accent" : ""}">${esc(b)}</span>`).join("")}</div></div><div class="poster-panel"><div class="poster-kicker">${esc(d.heroKicker)}</div><div class="poster-big">${esc(d.heroBig)}</div><div class="poster-caption">${esc(d.heroCaption)}</div></div></div><div class="slide-footer"><span>${esc(d.heroFooterLeft)}</span><span>kniajevich.github.io/RepoGlow</span></div>`;
-      }
+
       function renderSlide() {
         const d = t();
         if (!slides.length) { slideFrame.innerHTML = heroHtml(); dotsEl.innerHTML = ""; el("notesText").textContent = ""; return; }
         slideFrame.innerHTML = slides[current];
         el("notesText").textContent = notes[current] || "";
-        dotsEl.innerHTML = slides.map((_, i) => `<button class="dot${i === current ? " active" : ""}" data-idx="${i}"></button>`).join("");
-        dotsEl.querySelectorAll(".dot").forEach((b) => b.onclick = () => { current = Number(b.dataset.idx); renderSlide(); syncUrl(); });
+        dotsEl.innerHTML = slides.map((_, i) => "<button class='dot" + (i === current ? " active" : "") + "' data-idx='" + i + "'></button>").join("");
+        dotsEl.querySelectorAll(".dot").forEach((b) => { b.onclick = () => { current = Number(b.dataset.idx); renderSlide(); syncUrl(); }; });
       }
+
       function applyUi() {
         const d = t();
         document.documentElement.lang = lang;
@@ -484,81 +577,91 @@
         document.querySelectorAll("[data-style]").forEach((b) => b.classList.toggle("active", b.dataset.style === styleMode));
         document.querySelectorAll("[data-aspect]").forEach((b) => b.classList.toggle("active", b.dataset.aspect === aspectMode));
         if (lastBundle) { const built = buildDeck(lastBundle); slides = built.list; notes = built.noteList; current = Math.min(current, slides.length - 1); }
-        renderSlide(); syncUrl();
+        renderSlide();
+        syncUrl();
       }
+
       async function fetchRepoBundle(parsed) {
-        const base = `https://api.github.com/repos/${parsed.owner}/${parsed.repo}`;
+        const base = "https://api.github.com/repos/" + parsed.owner + "/" + parsed.repo;
         const [repo, langs, contents, releases, commits, readmeRes] = await Promise.all([
-          ghFetch(base), ghFetch(`${base}/languages`).catch(() => ({})), ghFetch(`${base}/contents`).catch(() => []),
-          ghFetch(`${base}/releases?per_page=3`).catch(() => []), ghFetch(`${base}/commits?per_page=30`).catch(() => []),
-          ghFetch(`${base}/readme`).catch(() => null)
+          ghFetch(base),
+          ghFetch(base + "/languages").catch(() => ({})),
+          ghFetch(base + "/contents").catch(() => []),
+          ghFetch(base + "/releases?per_page=3").catch(() => []),
+          ghFetch(base + "/commits?per_page=30").catch(() => []),
+          ghFetch(base + "/readme").catch(() => null)
         ]);
-        return { repo, langs, contents, releases, commits, readmeText: readmeRes?.content ? decodeBase64(readmeRes.content) : "" };
+        return { repo, langs, contents, releases, commits, readmeText: readmeRes && readmeRes.content ? decodeBase64(readmeRes.content) : "" };
       }
+
       async function loadRepo() {
         const d = t(), parsed = parseRepo(repoInput.value);
         if (!parsed) { setStatus(d.invalidRepo, true); return; }
-        setStatus(d.loading(`${parsed.owner}/${parsed.repo}`));
+        setStatus(d.loading(parsed.owner + "/" + parsed.repo));
         try {
           const primary = await fetchRepoBundle(parsed);
           const compParsed = parseRepo(compareInput.value);
           const compare = compParsed ? await fetchRepoBundle(compParsed).catch(() => null) : null;
-          lastBundle = { primary, compare };
+          lastBundle = { primary: primary, compare: compare };
           const built = buildDeck(lastBundle);
           slides = built.list; notes = built.noteList;
           const paramSlide = Number(params.get("slide")) - 1;
-          current = (!lastBundle._usedParam && paramSlide >= 0 && paramSlide < slides.length) ? paramSlide : 0;
-          lastBundle._usedParam = true;
+          current = (!usedParamSlide && paramSlide >= 0 && paramSlide < slides.length) ? paramSlide : 0;
+          usedParamSlide = true;
           renderSlide(); clearStatus(); syncUrl();
-        } catch (err) { setStatus(err.message || d.loadFailed, true); }
+        } catch (err) { setStatus((err && err.message) || d.loadFailed, true); }
       }
+
       async function copyMdCard() {
         if (!lastBundle) { setStatus(t().needBuildFirst, true); return; }
         const r = lastBundle.primary.repo;
-        const url = new URL(location.href); url.searchParams.set("repo", r.full_name);
-        const md = `[![${r.name} Deck](https://img.shields.io/badge/Deck-RepoGlow-ff5a36)](${url.toString()})`;
+        const u = new URL(location.href); u.searchParams.set("repo", r.full_name);
+        const md = "[![" + r.name + " Deck](https://img.shields.io/badge/Deck-RepoGlow-ff5a36)](" + u.toString() + ")";
         try { await navigator.clipboard.writeText(md); setStatus(t().copiedMd); } catch { setStatus(md); }
       }
+
       function exportHtml() {
         if (!slides.length) { setStatus(t().needBuildFirst, true); return; }
         const css = document.querySelector("style").innerHTML;
-        const doc = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RepoGlow Deck</title><style>${css}</style></head><body data-style="${styleMode}" data-aspect="${aspectMode}"><div class="app">${slides.map((s) => `<section class="slide-frame" style="margin-bottom:20px">${s}</section>`).join("")}</div></body></html>`;
+        const doc = "<!DOCTYPE html><html lang='" + lang + "'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>RepoGlow Deck</title><style>" + css + "</style></head><body data-style='" + styleMode + "' data-aspect='" + aspectMode + "'><div class='app'>" + slides.map((s) => "<section class='slide-frame' style='margin-bottom:20px'>" + s + "</section>").join("") + "</div></body></html>";
         const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([doc], { type: "text/html;charset=utf-8" }));
-        a.download = `repoglow-${styleMode}-${lang}.html`; a.click();
+        a.download = "repoglow-" + styleMode + "-" + lang + ".html"; a.click();
       }
-      document.querySelectorAll("[data-lang]").forEach((b) => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem("repoglow_lang", lang); applyUi(); });
-      document.querySelectorAll("[data-style]").forEach((b) => b.onclick = () => { styleMode = b.dataset.style; localStorage.setItem("repoglow_style", styleMode); applyUi(); });
-      document.querySelectorAll("[data-aspect]").forEach((b) => b.onclick = () => { aspectMode = b.dataset.aspect; applyUi(); });
-      el("loadBtn").onclick = loadRepo;
-      el("saveTokenBtn").onclick = () => { localStorage.setItem("repoglow_gh_token", tokenInput.value.trim()); setStatus(t().tokenSaved); };
-      el("prevBtn").onclick = () => { if (slides.length) { current = (current - 1 + slides.length) % slides.length; renderSlide(); syncUrl(); } };
-      el("nextBtn").onclick = () => { if (slides.length) { current = (current + 1) % slides.length; renderSlide(); syncUrl(); } };
-      el("notesBtn").onclick = () => { notesOpen = !notesOpen; el("notesPanel").classList.toggle("show", notesOpen); el("notesBtn").classList.toggle("active", notesOpen); };
-      el("kioskBtn").onclick = () => document.body.classList.add("kiosk");
-      el("exitKioskBtn").onclick = () => document.body.classList.remove("kiosk");
-      el("copyMdBtn").onclick = copyMdCard;
-      el("printBtn").onclick = () => window.print();
-      el("exportBtn").onclick = exportHtml;
-      [repoInput, compareInput].forEach((inp) => inp.addEventListener("keydown", (e) => { if (e.key === "Enter") loadRepo(); }));
-      document.addEventListener("keydown", (e) => {
-        if (document.activeElement.tagName === "INPUT" || !slides.length) return;
-        if (e.key === "ArrowRight") el("nextBtn").click();
-        if (e.key === "ArrowLeft") el("prevBtn").click();
-        if (e.key === "Escape") document.body.classList.remove("kiosk");
-      });
-      slideFrame.addEventListener("touchstart", (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
-      slideFrame.addEventListener("touchend", (e) => {
-        if (!slides.length) return;
-        const dx = e.changedTouches[0].screenX - touchStartX;
-        if (dx < -45) el("nextBtn").click();
-        if (dx > 45) el("prevBtn").click();
-      }, { passive: true });
-      applyUi();
-      if (params.get("repo")) loadRepo();
-    } catch (e) {
-      const s = document.getElementById("status");
-      if (s) { s.textContent = "Init error: " + (e && e.message ? e.message : e); s.className = "status show err"; }
-    }
+
+      try {
+        document.querySelectorAll("[data-lang]").forEach((b) => { b.onclick = () => { lang = b.dataset.lang; safeSetStorage("repoglow_lang", lang); applyUi(); }; });
+        document.querySelectorAll("[data-style]").forEach((b) => { b.onclick = () => { styleMode = b.dataset.style; safeSetStorage("repoglow_style", styleMode); applyUi(); }; });
+        document.querySelectorAll("[data-aspect]").forEach((b) => { b.onclick = () => { aspectMode = b.dataset.aspect; applyUi(); }; });
+        el("loadBtn").onclick = loadRepo;
+        el("saveTokenBtn").onclick = () => { safeSetStorage("repoglow_gh_token", tokenInput.value.trim()); setStatus(t().tokenSaved); };
+        el("prevBtn").onclick = () => { if (slides.length) { current = (current - 1 + slides.length) % slides.length; renderSlide(); syncUrl(); } };
+        el("nextBtn").onclick = () => { if (slides.length) { current = (current + 1) % slides.length; renderSlide(); syncUrl(); } };
+        el("notesBtn").onclick = () => { notesOpen = !notesOpen; el("notesPanel").classList.toggle("show", notesOpen); el("notesBtn").classList.toggle("active", notesOpen); };
+        el("kioskBtn").onclick = () => document.body.classList.add("kiosk");
+        el("exitKioskBtn").onclick = () => document.body.classList.remove("kiosk");
+        el("copyMdBtn").onclick = copyMdCard;
+        el("printBtn").onclick = () => window.print();
+        el("exportBtn").onclick = exportHtml;
+        [repoInput, compareInput].forEach((inp) => inp.addEventListener("keydown", (e) => { if (e.key === "Enter") loadRepo(); }));
+        document.addEventListener("keydown", (e) => {
+          if (document.activeElement && document.activeElement.tagName === "INPUT" || !slides.length) return;
+          if (e.key === "ArrowRight") el("nextBtn").click();
+          if (e.key === "ArrowLeft") el("prevBtn").click();
+          if (e.key === "Escape") document.body.classList.remove("kiosk");
+        });
+        slideFrame.addEventListener("touchstart", (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+        slideFrame.addEventListener("touchend", (e) => {
+          if (!slides.length) return;
+          const dx = e.changedTouches[0].screenX - touchStartX;
+          if (dx < -45) el("nextBtn").click();
+          if (dx > 45) el("prevBtn").click();
+        }, { passive: true });
+        applyUi();
+        if (params.get("repo")) loadRepo();
+      } catch (e) {
+        setStatus("Init error: " + (e && e.message ? e.message : e), true);
+      }
+    })();
   </script>
 </body>
 </html>
