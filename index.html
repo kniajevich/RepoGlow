@@ -139,7 +139,7 @@
     .drawer.show { display: block; }
     .drawer-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
     .drawer-row input, .drawer-row select { flex: 1 1 200px; }
-    .provider-hint { font-size: 0.8rem; color: var(--accent-2); font-weight: 700; }
+    .chk-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted); cursor: pointer; }
     .notes-text { margin: 0; font-size: 0.94rem; line-height: 1.6; color: var(--text); }
     .kiosk-exit { position: fixed; right: 14px; bottom: 14px; z-index: 50; display: none; }
     body.kiosk .kiosk-exit { display: block; }
@@ -240,14 +240,33 @@
         <button class="btn" id="copyPromptBtn">Copy AI Prompt</button>
         <button class="btn" id="fetchModelsBtn">Fetch Models</button>
         <button class="btn btn-primary" id="runAiBtn">Rewrite Slide (BYOK)</button>
-        <span class="provider-hint" id="providerHint"></span>
+        <label class="chk-label"><input id="freeOnlyChk" type="checkbox" checked /> <span id="freeOnlyLabel">Free only</span></label>
       </div>
       <div class="drawer-row">
-        <input id="aiKey" type="password" placeholder="API Key (auto-detect prefix, localStorage)" />
-        <input id="aiEndpoint" type="text" placeholder="Base URL (auto if Gemini / Groq / OpenRouter)" />
-        <select id="aiModel">
-          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+        <input id="aiKey" type="password" placeholder="API Key (auto-detect provider)" />
+        <select id="aiProvider" aria-label="Provider">
+          <option value="auto">Auto-detect</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="openai">OpenAI</option>
+          <option value="anthropic">Anthropic</option>
+          <option value="groq">Groq</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="xai">xAI (Grok)</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="mistral">Mistral</option>
+          <option value="perplexity">Perplexity</option>
+          <option value="together">Together AI</option>
+          <option value="fireworks">Fireworks AI</option>
+          <option value="cerebras">Cerebras</option>
+          <option value="huggingface">Hugging Face</option>
+          <option value="custom">Custom OpenAI URL</option>
         </select>
+        <select id="aiModel" aria-label="Model">
+          <option value="">— Load models by key —</option>
+        </select>
+      </div>
+      <div class="drawer-row" id="customUrlRow" style="display:none">
+        <input id="aiCustomBase" type="text" placeholder="https://your-endpoint/v1" />
       </div>
     </section>
   </div>
@@ -257,12 +276,27 @@
   <script>
     (function () {
       const CACHE_TTL_MS = 20 * 60 * 1000;
+      const PROVIDER_BASES = {
+        gemini: "https://generativelanguage.googleapis.com/v1beta",
+        openai: "https://api.openai.com/v1",
+        anthropic: "https://api.anthropic.com/v1",
+        groq: "https://api.groq.com/openai/v1",
+        openrouter: "https://openrouter.ai/api/v1",
+        xai: "https://api.x.ai/v1",
+        deepseek: "https://api.deepseek.com/v1",
+        mistral: "https://api.mistral.ai/v1",
+        perplexity: "https://api.perplexity.ai",
+        together: "https://api.together.xyz/v1",
+        fireworks: "https://api.fireworks.ai/inference/v1",
+        cerebras: "https://api.cerebras.ai/v1",
+        huggingface: "https://router.huggingface.co/v1"
+      };
       const HW_TOKENS = ["ESP32", "ESP32-P4", "ESP32-C5", "ESP32-C6", "RISC-V", "USB", "I2S", "DAC", "UART", "SPI", "Wi-Fi", "Zigbee", "Thread", "BLE", "Linux", "Docker", "Rust", "Python", "WebAssembly", "Faust"];
       const LANG_COLORS = { JavaScript: "#f1e05a", TypeScript: "#3178c6", Python: "#3572A5", C: "#555555", "C++": "#f34b7d", Rust: "#dea584", Go: "#00ADD8", HTML: "#e34c26", CSS: "#563d7c", Shell: "#89e051", Java: "#b07219" };
       const I18N = {
-        ru: { locale: "ru-RU", repo: "owner/repo или ссылка", compare: "vs owner/repo (опц.)", build: "Собрать", swipe: "Свайп или ← →", token: "GitHub token", save: "Сохранить", saved: "Сохранено.", prev: "← Назад", next: "Далее →", spotlight: "Фокус", notes: "Суфлёр", ai: "AI", png: "PNG 1200×630", kiosk: "Киоск", print: "PDF", export: "HTML", heroTitle: "Репозиторий как живая подача", heroSub: "Введи <strong>owner/repo</strong> — соберём деку с живым фоном, аудитом, PNG-постером и AI-промптом.", copyPrompt: "Скопировать промпт", fetchModels: "Загрузить модели", copied: "Промпт скопирован в буфер.", needDeck: "Сначала собери презентацию.", needKey: "Укажи API Key (и Base URL для кастомного провайдера).", aiDone: "Тезисы обновлены через AI.", s1: "01 / Обложка", s2: "02 / Суть", s3: "03 / Стек", s4: "04 / Файлы", s5: "05 / Пульс", s6: "06 / Релизы", s7: "07 / Аудит", s8: "08 / Старт", vs: "VS / Баттл", auditTitle: "Аудит репозитория", readmeChk: "README.md", descChk: "Описание", licChk: "Лицензия", relChk: "Релизы", freshChk: "Свежий пуш" },
-        en: { locale: "en-US", repo: "owner/repo or URL", compare: "vs owner/repo (opt.)", build: "Build", swipe: "Swipe or ← →", token: "GitHub token", save: "Save", saved: "Saved.", prev: "← Prev", next: "Next →", spotlight: "Spotlight", notes: "Notes", ai: "AI", png: "PNG 1200×630", kiosk: "Kiosk", print: "PDF", export: "HTML", heroTitle: "Repositories framed like a real deck", heroSub: "Enter <strong>owner/repo</strong> for a live canvas deck, audit score, PNG card, and AI prompt.", copyPrompt: "Copy AI Prompt", fetchModels: "Fetch Models", copied: "Prompt copied.", needDeck: "Build a deck first.", needKey: "Enter API Key (and Base URL for custom provider).", aiDone: "Slide rewritten via AI.", s1: "01 / Cover", s2: "02 / Overview", s3: "03 / Stack", s4: "04 / Files", s5: "05 / Pulse", s6: "06 / Releases", s7: "07 / Audit", s8: "08 / Start", vs: "VS / Battle", auditTitle: "Repository audit", readmeChk: "README.md", descChk: "Description", licChk: "License", relChk: "Releases", freshChk: "Recent push" },
-        uk: { locale: "uk-UA", repo: "owner/repo або посилання", compare: "vs owner/repo (опц.)", build: "Зібрати", swipe: "Свайп або ← →", token: "GitHub token", save: "Зберегти", saved: "Збережено.", prev: "← Назад", next: "Далі →", spotlight: "Фокус", notes: "Суфлер", ai: "AI", png: "PNG 1200×630", kiosk: "Кіоск", print: "PDF", export: "HTML", heroTitle: "Репозиторій як жива подача", heroSub: "Введи <strong>owner/repo</strong> — зберемо деку з живим фоном, аудитом, PNG-постером і AI-промптом.", copyPrompt: "Скопіювати промпт", fetchModels: "Завантажити моделі", copied: "Промпт скопійовано.", needDeck: "Спочатку збери деку.", needKey: "Вкажи API Key (і Base URL для кастомного провайдера).", aiDone: "Тези оновлено через AI.", s1: "01 / Обкладинка", s2: "02 / Суть", s3: "03 / Стек", s4: "04 / Файли", s5: "05 / Пульс", s6: "06 / Релізи", s7: "07 / Аудит", s8: "08 / Старт", vs: "VS / Батл", auditTitle: "Аудит репозиторію", readmeChk: "README.md", descChk: "Опис", licChk: "Ліцензія", relChk: "Релізи", freshChk: "Свіжий пуш" }
+        ru: { locale: "ru-RU", repo: "owner/repo или ссылка", compare: "vs owner/repo (опц.)", build: "Собрать", swipe: "Свайп или ← →", token: "GitHub token", save: "Сохранить", saved: "Сохранено.", prev: "← Назад", next: "Далее →", spotlight: "Фокус", notes: "Суфлёр", ai: "AI", png: "PNG 1200×630", kiosk: "Киоск", print: "PDF", export: "HTML", copyPrompt: "Скопировать промпт", fetchModels: "Загрузить модели", freeOnly: "Только бесплатные (эвристика)", modelPlaceholder: "— Загрузи модели по ключу —", copied: "Промпт скопирован в буфер.", needDeck: "Сначала собери презентацию.", needKey: "Укажи API Key.", needModel: "Сначала загрузи и выбери модель.", aiDone: "Тезисы обновлены через AI.", s1: "01 / Обложка", s2: "02 / Суть", s3: "03 / Стек", s4: "04 / Файлы", s5: "05 / Пульс", s6: "06 / Релизы", s7: "07 / Аудит", s8: "08 / Старт", vs: "VS / Баттл", auditTitle: "Аудит репозитория", readmeChk: "README.md", descChk: "Описание", licChk: "Лицензия", relChk: "Релизы", freshChk: "Свежий пуш" },
+        en: { locale: "en-US", repo: "owner/repo or URL", compare: "vs owner/repo (opt.)", build: "Build", swipe: "Swipe or ← →", token: "GitHub token", save: "Save", saved: "Saved.", prev: "← Prev", next: "Next →", spotlight: "Spotlight", notes: "Notes", ai: "AI", png: "PNG 1200×630", kiosk: "Kiosk", print: "PDF", export: "HTML", copyPrompt: "Copy AI Prompt", fetchModels: "Fetch Models", freeOnly: "Free only (heuristic)", modelPlaceholder: "— Load models by key —", copied: "Prompt copied.", needDeck: "Build a deck first.", needKey: "Enter API Key.", needModel: "Load and pick a model first.", aiDone: "Slide rewritten via AI.", s1: "01 / Cover", s2: "02 / Overview", s3: "03 / Stack", s4: "04 / Files", s5: "05 / Pulse", s6: "06 / Releases", s7: "07 / Audit", s8: "08 / Start", vs: "VS / Battle", auditTitle: "Repository audit", readmeChk: "README.md", descChk: "Description", licChk: "License", relChk: "Releases", freshChk: "Recent push" },
+        uk: { locale: "uk-UA", repo: "owner/repo або посилання", compare: "vs owner/repo (опц.)", build: "Зібрати", swipe: "Свайп або ← →", token: "GitHub token", save: "Зберегти", saved: "Збережено.", prev: "← Назад", next: "Далі →", spotlight: "Фокус", notes: "Суфлер", ai: "AI", png: "PNG 1200×630", kiosk: "Кіоск", print: "PDF", export: "HTML", copyPrompt: "Скопіювати промпт", fetchModels: "Завантажити моделі", freeOnly: "Лише безкоштовні (евристика)", modelPlaceholder: "— Завантаж моделі за ключем —", copied: "Промпт скопійовано.", needDeck: "Спочатку збери деку.", needKey: "Вкажи API Key.", needModel: "Спочатку завантаж і обери модель.", aiDone: "Тези оновлено через AI.", s1: "01 / Обкладинка", s2: "02 / Суть", s3: "03 / Стек", s4: "04 / Файли", s5: "05 / Пульс", s6: "06 / Релізи", s7: "07 / Аудит", s8: "08 / Старт", vs: "VS / Батл", auditTitle: "Аудит репозиторію", readmeChk: "README.md", descChk: "Опис", licChk: "Ліцензія", relChk: "Релізи", freshChk: "Свіжий пуш" }
       };
 
       const el = (id) => document.getElementById(id);
@@ -282,22 +316,16 @@
       if (params.get("repo")) repoInput.value = params.get("repo");
       if (params.get("compare")) compareInput.value = params.get("compare");
       if (getS("rg_token")) tokenInput.value = getS("rg_token");
-      if (getS("rg_ai_ep")) el("aiEndpoint").value = getS("rg_ai_ep");
       if (getS("rg_ai_key")) el("aiKey").value = getS("rg_ai_key");
-      if (getS("rg_ai_model")) {
-        const savedModel = getS("rg_ai_model");
-        if (![...el("aiModel").options].some((o) => o.value === savedModel)) {
-          el("aiModel").innerHTML += "<option value='" + savedModel.replace(/'/g, "") + "'>" + savedModel.replace(/</g, "&lt;") + "</option>";
-        }
-        el("aiModel").value = savedModel;
-      }
+      if (getS("rg_ai_custom_base")) el("aiCustomBase").value = getS("rg_ai_custom_base");
+      if (getS("rg_ai_provider")) el("aiProvider").value = getS("rg_ai_provider");
+      if (getS("rg_free_only") === "0") el("freeOnlyChk").checked = false;
 
       const t = () => I18N[lang] || I18N.ru;
       const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       function setStatus(msg, err) { statusEl.textContent = msg; statusEl.className = "status show" + (err ? " err" : ""); }
       function clearStatus() { statusEl.className = "status"; }
 
-      // Live Canvas Background
       const canvas = el("bgCanvas"), ctx = canvas.getContext("2d");
       let pointer = { x: 0.5, y: 0.5 }, phase = 0;
       function resizeCanvas() { canvas.width = innerWidth; canvas.height = innerHeight; }
@@ -443,51 +471,97 @@
       }
       function goTo(idx) { current = (idx + slides.length) % slides.length; renderSlide(true); syncUrl(); }
 
-      function guessProvider(key, baseUrl) {
+      function detectProviderId(key) {
         const k = (key || "").trim();
-        const b = (baseUrl || "").trim().replace(/\/(models|chat\/completions|generateContent).*$/, "").replace(/\/+$/, "");
-        if (k.startsWith("AIza") || b.includes("generativelanguage.googleapis.com")) {
-          return { name: "Google Gemini", base: b || "https://generativelanguage.googleapis.com/v1beta", kind: "gemini" };
-        }
-        if (k.startsWith("gsk_") || b.includes("api.groq.com")) {
-          return { name: "Groq", base: b || "https://api.groq.com/openai/v1", kind: "openai" };
-        }
-        if (k.startsWith("sk-or-") || b.includes("openrouter.ai")) {
-          return { name: "OpenRouter", base: b || "https://openrouter.ai/api/v1", kind: "openai" };
-        }
-        return { name: b ? "OpenAI-compatible" : "Unknown prefix", base: b, kind: "openai" };
+        if (!k) return null;
+        if (k.startsWith("AIza") || k.startsWith("AQ.")) return "gemini";
+        if (k.startsWith("sk-ant-")) return "anthropic";
+        if (k.startsWith("sk-or-")) return "openrouter";
+        if (k.startsWith("gsk_")) return "groq";
+        if (k.startsWith("xai-")) return "xai";
+        if (k.startsWith("pplx-")) return "perplexity";
+        if (k.startsWith("fw_")) return "fireworks";
+        if (k.startsWith("csk-")) return "cerebras";
+        if (k.startsWith("hf_")) return "huggingface";
+        if (k.startsWith("sk-proj-") || k.startsWith("sk-svcacct-") || k.startsWith("sk-")) return "openai";
+        return null;
       }
 
-      function refreshProviderHint() {
-        const prov = guessProvider(el("aiKey").value, el("aiEndpoint").value);
-        el("providerHint").textContent = el("aiKey").value.trim() ? prov.name : "";
-        if (prov.base && !el("aiEndpoint").value.trim()) el("aiEndpoint").value = prov.base;
+      function resolveProvider() {
+        const sel = el("aiProvider").value;
+        const detected = detectProviderId(el("aiKey").value);
+        const id = sel === "auto" ? (detected || "custom") : sel;
+        const base = id === "custom"
+          ? el("aiCustomBase").value.trim().replace(/\/+$/, "")
+          : (PROVIDER_BASES[id] || "");
+        return { id, detected, base, kind: id === "gemini" ? "gemini" : (id === "anthropic" ? "anthropic" : "openai") };
+      }
+
+      function syncProviderUi() {
+        const prov = resolveProvider();
+        el("customUrlRow").style.display = prov.id === "custom" ? "flex" : "none";
+      }
+
+      function isFreeModel(item, id) {
+        const s = String(id || "").toLowerCase();
+        if (s.endsWith(":free") || s.includes("-free") || s.includes(":free-")) return true;
+        const p = item && item.pricing;
+        if (p && String(p.prompt) === "0" && String(p.completion) === "0") return true;
+        return false;
+      }
+
+      async function geminiRequest(urlBase, key, init = {}) {
+        const sep = urlBase.includes("?") ? "&" : "?";
+        const resQuery = await fetch(urlBase + sep + "key=" + encodeURIComponent(key), init);
+        if (resQuery.status !== 401 && resQuery.status !== 403) return resQuery;
+        if (!key.startsWith("AQ.")) return resQuery;
+        const headers = new Headers(init.headers || {});
+        headers.set("Authorization", "Bearer " + key);
+        return fetch(urlBase, Object.assign({}, init, { headers }));
       }
 
       async function fetchModelsByKey() {
         const key = el("aiKey").value.trim();
-        const prov = guessProvider(key, el("aiEndpoint").value);
-        el("providerHint").textContent = prov.name;
-        if (!prov.base || !key) { setStatus(t().needKey, true); return; }
-        el("aiEndpoint").value = prov.base;
-        setS("rg_ai_ep", prov.base); setS("rg_ai_key", key);
+        if (!key) { setStatus(t().needKey, true); return; }
+        const prov = resolveProvider();
+        if (!prov.base) { setStatus("Select provider or enter custom /v1 URL.", true); return; }
+        setS("rg_ai_key", key);
+        setS("rg_ai_provider", el("aiProvider").value);
+        if (prov.id === "custom") setS("rg_ai_custom_base", prov.base);
+
+        const modelSel = el("aiModel");
+        modelSel.innerHTML = "<option value=''>...</option>";
         try {
-          const url = prov.kind === "gemini"
-            ? prov.base + "/models?key=" + encodeURIComponent(key)
-            : prov.base + "/models";
-          const headers = prov.kind === "gemini" ? {} : { Authorization: "Bearer " + key };
-          const res = await fetch(url, { headers });
+          let res;
+          if (prov.kind === "gemini") {
+            res = await geminiRequest(prov.base + "/models", key);
+          } else if (prov.kind === "anthropic") {
+            res = await fetch(prov.base + "/models", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" } });
+          } else {
+            res = await fetch(prov.base + "/models", { headers: { Authorization: "Bearer " + key } });
+          }
           if (!res.ok) throw new Error("Models API " + res.status);
           const data = await res.json();
-          const models = prov.kind === "gemini"
-            ? (data.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => String(m.name || "").replace(/^models\//, ""))
-            : (data.data || []).map((m) => m.id);
-          if (!models.length) throw new Error("Empty model list");
-          const sel = el("aiModel");
-          sel.innerHTML = models.map((id) => "<option value='" + esc(id) + "'>" + esc(id) + "</option>").join("");
-          setS("rg_ai_model", sel.value);
-          setStatus("Models loaded: " + models.length + " (" + prov.name + ")");
+
+          let models = [];
+          if (prov.kind === "gemini") {
+            models = (data.models || [])
+              .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
+              .map((m) => ({ id: String(m.name || "").replace(/^models\//, ""), raw: m }));
+          } else {
+            models = (data.data || []).map((m) => ({ id: m.id, raw: m }));
+          }
+
+          const freeOnly = el("freeOnlyChk").checked;
+          const filtered = freeOnly ? models.filter((m) => isFreeModel(m.raw, m.id)) : models;
+          const list = filtered.length ? filtered : models;
+
+          if (!list.length) throw new Error("Empty model list");
+          modelSel.innerHTML = list.map((m) => "<option value='" + esc(m.id) + "'>" + esc(m.id) + "</option>").join("");
+          const suffix = freeOnly && !filtered.length ? " (no free tag in API, showing all)" : (freeOnly ? " (free heuristic)" : "");
+          setStatus("Models: " + list.length + " · " + prov.id + suffix);
         } catch (e) {
+          modelSel.innerHTML = "<option value=''>" + esc(t().modelPlaceholder) + "</option>";
           setStatus("Models error: " + (e.message || "CORS/network"), true);
         }
       }
@@ -503,11 +577,14 @@
         el("aiBtn").textContent = d.ai; el("pngBtn").textContent = d.png;
         el("kioskBtn").textContent = d.kiosk; el("printBtn").textContent = d.print;
         el("exportBtn").textContent = d.export; el("copyPromptBtn").textContent = d.copyPrompt;
-        el("fetchModelsBtn").textContent = d.fetchModels;
+        el("fetchModelsBtn").textContent = d.fetchModels; el("freeOnlyLabel").textContent = d.freeOnly;
+        if (!el("aiModel").options.length || !el("aiModel").value) {
+          el("aiModel").innerHTML = "<option value=''>" + esc(d.modelPlaceholder) + "</option>";
+        }
         document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
         document.querySelectorAll("[data-mood]").forEach((b) => b.classList.toggle("active", b.dataset.mood === mood));
         document.querySelectorAll("[data-aspect]").forEach((b) => b.classList.toggle("active", b.dataset.aspect === aspect));
-        refreshProviderHint();
+        syncProviderUi();
         if (lastBundle) { buildDeck(lastBundle); current = Math.min(current, slides.length - 1); }
         renderSlide(false); syncUrl();
       }
@@ -570,26 +647,38 @@
       async function rewriteByok() {
         if (!lastBundle || !slides.length) { setStatus(t().needDeck, true); return; }
         const key = el("aiKey").value.trim();
-        const prov = guessProvider(key, el("aiEndpoint").value);
-        const model = el("aiModel").value.trim() || "gemini-2.5-flash";
-        if (!prov.base || !key) { setStatus(t().needKey, true); return; }
-        setS("rg_ai_ep", prov.base); setS("rg_ai_key", key); setS("rg_ai_model", model);
+        if (!key) { setStatus(t().needKey, true); return; }
+        const prov = resolveProvider();
+        const model = el("aiModel").value.trim();
+        if (!prov.base) { setStatus("Select provider or enter custom /v1 URL.", true); return; }
+        if (!model) { setStatus(t().needModel, true); return; }
+        setS("rg_ai_key", key); setS("rg_ai_provider", el("aiProvider").value);
         try {
           const prompt = makePrompt();
-          const isGemini = prov.kind === "gemini";
-          const url = isGemini
-            ? prov.base + "/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key)
-            : prov.base + "/chat/completions";
-          const headers = isGemini
-            ? { "Content-Type": "application/json" }
-            : { "Content-Type": "application/json", Authorization: "Bearer " + key };
-          const body = isGemini
-            ? { contents: [{ parts: [{ text: prompt }] }] }
-            : { model, messages: [{ role: "user", content: prompt }] };
-          const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
+          let res;
+          if (prov.kind === "gemini") {
+            const urlBase = prov.base + "/models/" + encodeURIComponent(model) + ":generateContent";
+            res = await geminiRequest(urlBase, key, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            });
+          } else if (prov.kind === "anthropic") {
+            res = await fetch(prov.base + "/messages", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+              body: JSON.stringify({ model, max_tokens: 512, messages: [{ role: "user", content: prompt }] })
+            });
+          } else {
+            res = await fetch(prov.base + "/chat/completions", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+              body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] })
+            });
+          }
           if (!res.ok) throw new Error("AI API " + res.status);
           const data = await res.json();
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || data?.choices?.[0]?.message?.content || "";
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || data?.content?.[0]?.text || data?.choices?.[0]?.message?.content || "";
           if (!text) throw new Error("Empty AI response");
           notes[current] = text.trim(); renderSlide(true); setStatus(t().aiDone);
         } catch (e) { setStatus(e.message || "BYOK error", true); }
@@ -616,8 +705,10 @@
       el("copyPromptBtn").onclick = copyPrompt;
       el("fetchModelsBtn").onclick = fetchModelsByKey;
       el("runAiBtn").onclick = rewriteByok;
-      el("aiKey").addEventListener("input", refreshProviderHint);
-      el("aiModel").addEventListener("change", () => setS("rg_ai_model", el("aiModel").value));
+      el("aiKey").addEventListener("input", () => { setS("rg_ai_key", el("aiKey").value.trim()); syncProviderUi(); });
+      el("aiProvider").addEventListener("change", () => { setS("rg_ai_provider", el("aiProvider").value); syncProviderUi(); });
+      el("aiCustomBase").addEventListener("change", () => setS("rg_ai_custom_base", el("aiCustomBase").value.trim()));
+      el("freeOnlyChk").addEventListener("change", () => setS("rg_free_only", el("freeOnlyChk").checked ? "1" : "0"));
       el("kioskBtn").onclick = () => document.body.classList.add("kiosk");
       el("exitKioskBtn").onclick = () => document.body.classList.remove("kiosk");
       el("printBtn").onclick = () => window.print();
