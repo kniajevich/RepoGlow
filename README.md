@@ -1,10 +1,12 @@
 # RepoGlow Studio
 
+Live Demo: https://kniajevich.github.io/repoglow/
+
 An editorial-style, local-first visual README editor.
 
 ## Run
 
-Open `index.html` in a browser. Edit sections and export `README.md` or `agent-payload.json`.
+Open `index.html` in a browser or use the GitHub Pages link above. Edit sections and export `README.md` or `agent-payload.json`.
 
 ## Scope
 
