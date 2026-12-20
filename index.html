@@ -296,7 +296,7 @@
       const I18N = {
         ru: { locale: "ru-RU", repo: "owner/repo или ссылка", compare: "vs owner/repo (опц.)", build: "Собрать", swipe: "Свайп или ← →", token: "GitHub token", save: "Сохранить", saved: "Сохранено.", prev: "← Назад", next: "Далее →", spotlight: "Фокус", notes: "Суфлёр", ai: "AI", png: "PNG 1200×630", kiosk: "Киоск", print: "PDF", export: "HTML", copyPrompt: "Скопировать промпт", fetchModels: "Загрузить модели", freeOnly: "Только бесплатные (эвристика)", modelPlaceholder: "— Загрузи модели по ключу —", copied: "Промпт скопирован в буфер.", needDeck: "Сначала собери презентацию.", needKey: "Укажи API Key.", needModel: "Сначала загрузи и выбери модель.", aiDone: "Тезисы обновлены через AI.", s1: "01 / Обложка", s2: "02 / Суть", s3: "03 / Стек", s4: "04 / Файлы", s5: "05 / Пульс", s6: "06 / Релизы", s7: "07 / Аудит", s8: "08 / Старт", vs: "VS / Баттл", auditTitle: "Аудит репозитория", readmeChk: "README.md", descChk: "Описание", licChk: "Лицензия", relChk: "Релизы", freshChk: "Свежий пуш" },
         en: { locale: "en-US", repo: "owner/repo or URL", compare: "vs owner/repo (opt.)", build: "Build", swipe: "Swipe or ← →", token: "GitHub token", save: "Save", saved: "Saved.", prev: "← Prev", next: "Next →", spotlight: "Spotlight", notes: "Notes", ai: "AI", png: "PNG 1200×630", kiosk: "Kiosk", print: "PDF", export: "HTML", copyPrompt: "Copy AI Prompt", fetchModels: "Fetch Models", freeOnly: "Free only (heuristic)", modelPlaceholder: "— Load models by key —", copied: "Prompt copied.", needDeck: "Build a deck first.", needKey: "Enter API Key.", needModel: "Load and pick a model first.", aiDone: "Slide rewritten via AI.", s1: "01 / Cover", s2: "02 / Overview", s3: "03 / Stack", s4: "04 / Files", s5: "05 / Pulse", s6: "06 / Releases", s7: "07 / Audit", s8: "08 / Start", vs: "VS / Battle", auditTitle: "Repository audit", readmeChk: "README.md", descChk: "Description", licChk: "License", relChk: "Releases", freshChk: "Recent push" },
-        uk: { locale: "uk-UA", repo: "owner/repo або посилання", compare: "vs owner/repo (опц.)", build: "Зібрати", swipe: "Свайп або ← →", token: "GitHub token", save: "Зберегти", saved: "Збережено.", prev: "← Назад", next: "Далі →", spotlight: "Фокус", notes: "Суфлер", ai: "AI", png: "PNG 1200×630", kiosk: "Кіоск", print: "PDF", export: "HTML", copyPrompt: "Скопіювати промпт", fetchModels: "Завантажити моделі", freeOnly: "Лише безкоштовні (евристика)", modelPlaceholder: "— Завантаж моделі за ключем —", copied: "Промпт скопійовано.", needDeck: "Спочатку збери деку.", needKey: "Вкажи API Key.", needModel: "Спочатку завантаж і обери модель.", aiDone: "Тези оновлено через AI.", s1: "01 / Обкладинка", s2: "02 / Суть", s3: "03 / Стек", s4: "04 / Файли", s5: "05 / Пульс", s6: "06 / Релізи", s7: "07 / Аудит", s8: "08 / Старт", vs: "VS / Батл", auditTitle: "Аудит репозиторію", readmeChk: "README.md", descChk: "Опис", licChk: "Ліцензія", relChk: "Релізи", freshChk: "Свіжий пуш" }
+        uk: { locale: "uk-UA", repo: "owner/repo або посилання", compare: "vs owner/repo (опц.)", build: "Зібрати", swipe: "Свайп або ← →", token: "GitHub token", save: "Зберегти", saved: "Збережено.", prev: "← Назад", next: "Далі →", spotlight: "Фокус", notes: "Суфлер", ai: "AI", png: "PNG 1200×630", kiosk: "Кіоск", print: "PDF", export: "HTML", copyPrompt: "Скопіювати промпт", fetchModels: "Завантажити моделі", freeOnly: "Лише безкоштовні (евристика)", modelPlaceholder: "— Завантаж моделі за ключем —", copied: "Промпт скопійовано.", needDeck: "Спочатку збери деку.", needKey: "Вкажи API Key.", needModel: "Спочатку завантаж і обери модель.", aiDone: "Тези оновлено через AI.", s1: "01 / Обкладинка", s2: "02 / Суть", s3: "03 / Стек", s4: "04 / Файли", s5: "05 / Пульс", s6: "06 / Релізи", s7: "07 / Аудит", s8: "08 / Старт", vs: "VS / Баттл", auditTitle: "Аудит репозиторію", readmeChk: "README.md", descChk: "Опис", licChk: "Ліцензія", relChk: "Релізи", freshChk: "Свіжий пуш" }
       };
 
       const el = (id) => document.getElementById(id);
@@ -510,6 +510,29 @@
         return false;
       }
 
+      function isTextGenModel(id, raw) {
+        const s = String(id || "").toLowerCase();
+        if (!s) return false;
+        if (/(tts|image|imagen|veo|lyria|embedding|aqa|robotics|computer-use|transcribe|audio|realtime|live)/.test(s)) {
+          return false;
+        }
+        const methods = raw && raw.supportedGenerationMethods;
+        if (Array.isArray(methods) && methods.length && !methods.includes("generateContent")) {
+          return false;
+        }
+        return true;
+      }
+
+      function rankModel(id) {
+        const s = String(id || "").toLowerCase();
+        if (s.includes("2.5-flash") && !s.includes("lite")) return 0;
+        if (s.includes("flash-latest")) return 1;
+        if (s.includes("2.5-flash-lite")) return 2;
+        if (s.includes("2.5-pro")) return 3;
+        if (s.includes("gemma-4")) return 4;
+        return 10;
+      }
+
       async function geminiRequest(urlBase, key, init = {}) {
         const sep = urlBase.includes("?") ? "&" : "?";
         const resQuery = await fetch(urlBase + sep + "key=" + encodeURIComponent(key), init);
@@ -546,8 +569,9 @@
           let models = [];
           if (prov.kind === "gemini") {
             models = (data.models || [])
-              .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
-              .map((m) => ({ id: String(m.name || "").replace(/^models\//, ""), raw: m }));
+              .map((m) => ({ id: String(m.name || "").replace(/^models\//, ""), raw: m }))
+              .filter((m) => isTextGenModel(m.id, m.raw))
+              .sort((a, b) => rankModel(a.id) - rankModel(b.id) || a.id.localeCompare(b.id));
           } else {
             models = (data.data || []).map((m) => ({ id: m.id, raw: m }));
           }
@@ -676,7 +700,7 @@
               body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] })
             });
           }
-          if (!res.ok) throw new Error("AI API " + res.status);
+          if (!res.ok) throw new Error("AI API " + res.status + " (" + model + ")");
           const data = await res.json();
           const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || data?.content?.[0]?.text || data?.choices?.[0]?.message?.content || "";
           if (!text) throw new Error("Empty AI response");
