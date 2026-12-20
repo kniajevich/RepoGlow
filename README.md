@@ -1,6 +1,6 @@
 # RepoGlow Studio
 
-Live Demo: https://kniajevich.github.io/repoglow/
+Live Demo: [https://kniajevich.github.io/repoglow/](https://kniajevich.github.io/RepoGlow/)
 
 An editorial-style, local-first visual README editor.
 
