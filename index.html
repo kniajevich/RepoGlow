@@ -108,8 +108,6 @@
     .poster-kicker { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.16em; color: var(--muted); }
     .poster-big { font-size: 2.1rem; font-weight: 900; line-height: 1.05; color: var(--accent); word-break: break-word; }
     .poster-caption { font-size: 0.9rem; line-height: 1.45; }
-    .readme-media { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 14px; }
-    .readme-media img { width: 100%; height: 155px; object-fit: cover; border-radius: var(--card-radius); border: 1px solid var(--border); background: rgba(0,0,0,0.4); }
     .analytics-grid { display: grid; grid-template-columns: 164px 1fr; gap: 22px; align-items: center; margin-top: 10px; }
     @media (max-width: 720px) { .analytics-grid { grid-template-columns: 1fr; justify-items: center; } }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 14px; }
@@ -119,7 +117,7 @@
     .score-ring { display: flex; align-items: baseline; gap: 12px; margin: 12px 0 16px; }
     .score-num { font-size: 3.4rem; font-weight: 900; line-height: 1; color: var(--accent); }
     .audit-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-    .lang-bar, .tree-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 10px 0; }
+    .lang-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 10px 0; }
     .lang-list { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 0.84rem; }
     .lang-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
     .file-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 7px; }
@@ -131,17 +129,17 @@
     .vs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
     @media (max-width: 760px) { .vs-grid { grid-template-columns: 1fr; } }
     pre { margin: 12px 0 0; padding: 16px; background: rgba(0,0,0,0.55); border: 1px solid var(--border); border-radius: var(--card-radius); overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; line-height: 1.55; }
-    .readme-list { margin: 12px 0 0; padding-left: 20px; line-height: 1.65; }
     .nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .dots { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .dot { width: 9px; height: 9px; border-radius: 999px; background: rgba(255,255,255,0.22); border: none; padding: 0; cursor: pointer; transition: width 0.2s ease, background 0.2s ease; }
     .dot.active { width: 26px; background: var(--accent); }
-    .actions-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .actions-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .slide-footer { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; gap: 10px; flex-wrap: wrap; }
     .drawer { background: var(--surface); backdrop-filter: var(--backdrop); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: none; }
     .drawer.show { display: block; }
     .drawer-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-    .drawer-row input { flex: 1 1 220px; }
+    .drawer-row input, .drawer-row select { flex: 1 1 200px; }
+    .provider-hint { font-size: 0.8rem; color: var(--accent-2); font-weight: 700; }
     .notes-text { margin: 0; font-size: 0.94rem; line-height: 1.6; color: var(--text); }
     .kiosk-exit { position: fixed; right: 14px; bottom: 14px; z-index: 50; display: none; }
     body.kiosk .kiosk-exit { display: block; }
@@ -240,11 +238,16 @@
           <option value="tldr">TL;DR</option>
         </select>
         <button class="btn" id="copyPromptBtn">Copy AI Prompt</button>
+        <button class="btn" id="fetchModelsBtn">Fetch Models</button>
         <button class="btn btn-primary" id="runAiBtn">Rewrite Slide (BYOK)</button>
+        <span class="provider-hint" id="providerHint"></span>
       </div>
       <div class="drawer-row">
-        <input id="aiEndpoint" type="text" placeholder="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent" />
-        <input id="aiKey" type="password" placeholder="API Key (optional, localStorage)" />
+        <input id="aiKey" type="password" placeholder="API Key (auto-detect prefix, localStorage)" />
+        <input id="aiEndpoint" type="text" placeholder="Base URL (auto if Gemini / Groq / OpenRouter)" />
+        <select id="aiModel">
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+        </select>
       </div>
     </section>
   </div>
@@ -257,9 +260,9 @@
       const HW_TOKENS = ["ESP32", "ESP32-P4", "ESP32-C5", "ESP32-C6", "RISC-V", "USB", "I2S", "DAC", "UART", "SPI", "Wi-Fi", "Zigbee", "Thread", "BLE", "Linux", "Docker", "Rust", "Python", "WebAssembly", "Faust"];
       const LANG_COLORS = { JavaScript: "#f1e05a", TypeScript: "#3178c6", Python: "#3572A5", C: "#555555", "C++": "#f34b7d", Rust: "#dea584", Go: "#00ADD8", HTML: "#e34c26", CSS: "#563d7c", Shell: "#89e051", Java: "#b07219" };
       const I18N = {
-        ru: { locale: "ru-RU", repo: "owner/repo или ссылка", compare: "vs owner/repo (опц.)", build: "Собрать", swipe: "Свайп или ← →", token: "GitHub token", save: "Сохранить", saved: "Сохранено.", prev: "← Назад", next: "Далее →", spotlight: "Фокус", notes: "Суфлёр", ai: "AI", png: "PNG 1200×630", kiosk: "Киоск", print: "PDF", export: "HTML", heroTitle: "Репозиторий как живая подача", heroSub: "Введи <strong>owner/repo</strong> — соберём деку с живым фоном, аудитом, PNG-постером и AI-промптом.", copyPrompt: "Скопировать промпт", copied: "Промпт скопирован в буфер.", needDeck: "Сначала собери презентацию.", needKey: "Укажи Endpoint и API Key для BYOK.", aiDone: "Тезисы обновлены через AI.", s1: "01 / Обложка", s2: "02 / Суть", s3: "03 / Стек", s4: "04 / Файлы", s5: "05 / Пульс", s6: "06 / Релизы", s7: "07 / Аудит", s8: "08 / Старт", vs: "VS / Баттл", auditTitle: "Аудит репозитория", readmeChk: "README.md", descChk: "Описание", licChk: "Лицензия", relChk: "Релизы", freshChk: "Свежий пуш" },
-        en: { locale: "en-US", repo: "owner/repo or URL", compare: "vs owner/repo (opt.)", build: "Build", swipe: "Swipe or ← →", token: "GitHub token", save: "Save", saved: "Saved.", prev: "← Prev", next: "Next →", spotlight: "Spotlight", notes: "Notes", ai: "AI", png: "PNG 1200×630", kiosk: "Kiosk", print: "PDF", export: "HTML", heroTitle: "Repositories framed like a real deck", heroSub: "Enter <strong>owner/repo</strong> for a live canvas deck, audit score, PNG card, and AI prompt.", copyPrompt: "Copy AI Prompt", copied: "Prompt copied.", needDeck: "Build a deck first.", needKey: "Enter Endpoint and API Key for BYOK.", aiDone: "Slide rewritten via AI.", s1: "01 / Cover", s2: "02 / Overview", s3: "03 / Stack", s4: "04 / Files", s5: "05 / Pulse", s6: "06 / Releases", s7: "07 / Audit", s8: "08 / Start", vs: "VS / Battle", auditTitle: "Repository audit", readmeChk: "README.md", descChk: "Description", licChk: "License", relChk: "Releases", freshChk: "Recent push" },
-        uk: { locale: "uk-UA", repo: "owner/repo або посилання", compare: "vs owner/repo (опц.)", build: "Зібрати", swipe: "Свайп або ← →", token: "GitHub token", save: "Зберегти", saved: "Збережено.", prev: "← Назад", next: "Далі →", spotlight: "Фокус", notes: "Суфлер", ai: "AI", png: "PNG 1200×630", kiosk: "Кіоск", print: "PDF", export: "HTML", heroTitle: "Репозиторій як жива подача", heroSub: "Введи <strong>owner/repo</strong> — зберемо деку з живим фоном, аудитом, PNG-постером і AI-промптом.", copyPrompt: "Скопіювати промпт", copied: "Промпт скопійовано.", needDeck: "Спочатку збери деку.", needKey: "Вкажи Endpoint і API Key для BYOK.", aiDone: "Тези оновлено через AI.", s1: "01 / Обкладинка", s2: "02 / Суть", s3: "03 / Стек", s4: "04 / Файли", s5: "05 / Пульс", s6: "06 / Релізи", s7: "07 / Аудит", s8: "08 / Старт", vs: "VS / Батл", auditTitle: "Аудит репозиторію", readmeChk: "README.md", descChk: "Опис", licChk: "Ліцензія", relChk: "Релізи", freshChk: "Свіжий пуш" }
+        ru: { locale: "ru-RU", repo: "owner/repo или ссылка", compare: "vs owner/repo (опц.)", build: "Собрать", swipe: "Свайп или ← →", token: "GitHub token", save: "Сохранить", saved: "Сохранено.", prev: "← Назад", next: "Далее →", spotlight: "Фокус", notes: "Суфлёр", ai: "AI", png: "PNG 1200×630", kiosk: "Киоск", print: "PDF", export: "HTML", heroTitle: "Репозиторий как живая подача", heroSub: "Введи <strong>owner/repo</strong> — соберём деку с живым фоном, аудитом, PNG-постером и AI-промптом.", copyPrompt: "Скопировать промпт", fetchModels: "Загрузить модели", copied: "Промпт скопирован в буфер.", needDeck: "Сначала собери презентацию.", needKey: "Укажи API Key (и Base URL для кастомного провайдера).", aiDone: "Тезисы обновлены через AI.", s1: "01 / Обложка", s2: "02 / Суть", s3: "03 / Стек", s4: "04 / Файлы", s5: "05 / Пульс", s6: "06 / Релизы", s7: "07 / Аудит", s8: "08 / Старт", vs: "VS / Баттл", auditTitle: "Аудит репозитория", readmeChk: "README.md", descChk: "Описание", licChk: "Лицензия", relChk: "Релизы", freshChk: "Свежий пуш" },
+        en: { locale: "en-US", repo: "owner/repo or URL", compare: "vs owner/repo (opt.)", build: "Build", swipe: "Swipe or ← →", token: "GitHub token", save: "Save", saved: "Saved.", prev: "← Prev", next: "Next →", spotlight: "Spotlight", notes: "Notes", ai: "AI", png: "PNG 1200×630", kiosk: "Kiosk", print: "PDF", export: "HTML", heroTitle: "Repositories framed like a real deck", heroSub: "Enter <strong>owner/repo</strong> for a live canvas deck, audit score, PNG card, and AI prompt.", copyPrompt: "Copy AI Prompt", fetchModels: "Fetch Models", copied: "Prompt copied.", needDeck: "Build a deck first.", needKey: "Enter API Key (and Base URL for custom provider).", aiDone: "Slide rewritten via AI.", s1: "01 / Cover", s2: "02 / Overview", s3: "03 / Stack", s4: "04 / Files", s5: "05 / Pulse", s6: "06 / Releases", s7: "07 / Audit", s8: "08 / Start", vs: "VS / Battle", auditTitle: "Repository audit", readmeChk: "README.md", descChk: "Description", licChk: "License", relChk: "Releases", freshChk: "Recent push" },
+        uk: { locale: "uk-UA", repo: "owner/repo або посилання", compare: "vs owner/repo (опц.)", build: "Зібрати", swipe: "Свайп або ← →", token: "GitHub token", save: "Зберегти", saved: "Збережено.", prev: "← Назад", next: "Далі →", spotlight: "Фокус", notes: "Суфлер", ai: "AI", png: "PNG 1200×630", kiosk: "Кіоск", print: "PDF", export: "HTML", heroTitle: "Репозиторій як жива подача", heroSub: "Введи <strong>owner/repo</strong> — зберемо деку з живим фоном, аудитом, PNG-постером і AI-промптом.", copyPrompt: "Скопіювати промпт", fetchModels: "Завантажити моделі", copied: "Промпт скопійовано.", needDeck: "Спочатку збери деку.", needKey: "Вкажи API Key (і Base URL для кастомного провайдера).", aiDone: "Тези оновлено через AI.", s1: "01 / Обкладинка", s2: "02 / Суть", s3: "03 / Стек", s4: "04 / Файли", s5: "05 / Пульс", s6: "06 / Релізи", s7: "07 / Аудит", s8: "08 / Старт", vs: "VS / Батл", auditTitle: "Аудит репозиторію", readmeChk: "README.md", descChk: "Опис", licChk: "Ліцензія", relChk: "Релізи", freshChk: "Свіжий пуш" }
       };
 
       const el = (id) => document.getElementById(id);
@@ -281,6 +284,13 @@
       if (getS("rg_token")) tokenInput.value = getS("rg_token");
       if (getS("rg_ai_ep")) el("aiEndpoint").value = getS("rg_ai_ep");
       if (getS("rg_ai_key")) el("aiKey").value = getS("rg_ai_key");
+      if (getS("rg_ai_model")) {
+        const savedModel = getS("rg_ai_model");
+        if (![...el("aiModel").options].some((o) => o.value === savedModel)) {
+          el("aiModel").innerHTML += "<option value='" + savedModel.replace(/'/g, "") + "'>" + savedModel.replace(/</g, "&lt;") + "</option>";
+        }
+        el("aiModel").value = savedModel;
+      }
 
       const t = () => I18N[lang] || I18N.ru;
       const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -369,7 +379,7 @@
         }).join("");
         return "<svg viewBox='0 0 600 150'>" + bars + "</svg>";
       }
-      function buildAudit(repo, readmeText, releases, commits) {
+      function buildAudit(repo, readmeText, releases) {
         const d = t();
         const days = (Date.now() - new Date(repo.pushed_at || Date.now()).getTime()) / 86400000;
         const items = [
@@ -379,8 +389,7 @@
           { label: d.relChk, ok: Array.isArray(releases) && releases.length > 0, pts: 20 },
           { label: d.freshChk, ok: days < 90, pts: 20 }
         ];
-        const score = items.reduce((a, x) => a + (x.ok ? x.pts : 0), 0);
-        return { score, items };
+        return { score: items.reduce((a, x) => a + (x.ok ? x.pts : 0), 0), items };
       }
       function buildDeck(bundle) {
         const d = t(), p = bundle.primary, repo = p.repo;
@@ -398,7 +407,7 @@
         const bar = total ? entries.map(([n, b]) => "<div style='width:" + ((b/total)*100).toFixed(2) + "%;background:" + (mood === "mono" ? "#fff" : (LANG_COLORS[n] || "#64748b")) + "'></div>").join("") : "";
         const legend = entries.slice(0, 7).map(([n, b]) => "<span><i class='lang-dot' style='background:" + (mood === "mono" ? "#fff" : (LANG_COLORS[n] || "#64748b")) + "'></i>" + esc(n) + " " + ((b/total)*100).toFixed(1) + "%</span>").join("");
         const dirs = files.filter((f) => f.type === "dir").length, fls = files.length - dirs;
-        const audit = buildAudit(repo, md, rels, commits);
+        const audit = buildAudit(repo, md, rels);
 
         const s1 = "<div class='slide-meta'><span>" + esc(d.s1) + "</span><span>" + esc(repo.full_name) + "</span></div><div class='cover-layout'><div><h2 class='slide-title'>" + esc(repo.name) + "</h2><p class='slide-sub'>" + esc(repo.description || "Open-source repository.") + "</p><div class='badges'><span class='badge accent'>★ " + repo.stargazers_count + "</span><span class='badge'>⑂ " + repo.forks_count + "</span>" + (repo.language ? "<span class='badge'>" + esc(repo.language) + "</span>" : "") + hw.map((h) => "<span class='badge hw'>" + esc(h) + "</span>").join("") + "</div></div><div class='poster-panel'><div class='poster-kicker'>Score</div><div class='poster-big'>" + audit.score + "/100</div><div class='poster-caption'>@" + esc((repo.owner && repo.owner.login) || "") + " · " + esc(repo.default_branch) + "</div></div></div><div class='slide-footer'><a href='" + esc(repo.html_url) + "' target='_blank'>GitHub ↗</a><span>" + esc(repo.full_name) + "</span></div>";
         const s2 = "<div class='slide-meta'><span>" + esc(d.s2) + "</span><span>README</span></div><div><h2 class='slide-title'>" + esc(repo.name) + "</h2><p class='slide-sub'>" + esc(summary) + "</p></div><div class='slide-footer'><span>README.md</span><span>" + esc(repo.full_name) + "</span></div>";
@@ -434,6 +443,55 @@
       }
       function goTo(idx) { current = (idx + slides.length) % slides.length; renderSlide(true); syncUrl(); }
 
+      function guessProvider(key, baseUrl) {
+        const k = (key || "").trim();
+        const b = (baseUrl || "").trim().replace(/\/(models|chat\/completions|generateContent).*$/, "").replace(/\/+$/, "");
+        if (k.startsWith("AIza") || b.includes("generativelanguage.googleapis.com")) {
+          return { name: "Google Gemini", base: b || "https://generativelanguage.googleapis.com/v1beta", kind: "gemini" };
+        }
+        if (k.startsWith("gsk_") || b.includes("api.groq.com")) {
+          return { name: "Groq", base: b || "https://api.groq.com/openai/v1", kind: "openai" };
+        }
+        if (k.startsWith("sk-or-") || b.includes("openrouter.ai")) {
+          return { name: "OpenRouter", base: b || "https://openrouter.ai/api/v1", kind: "openai" };
+        }
+        return { name: b ? "OpenAI-compatible" : "Unknown prefix", base: b, kind: "openai" };
+      }
+
+      function refreshProviderHint() {
+        const prov = guessProvider(el("aiKey").value, el("aiEndpoint").value);
+        el("providerHint").textContent = el("aiKey").value.trim() ? prov.name : "";
+        if (prov.base && !el("aiEndpoint").value.trim()) el("aiEndpoint").value = prov.base;
+      }
+
+      async function fetchModelsByKey() {
+        const key = el("aiKey").value.trim();
+        const prov = guessProvider(key, el("aiEndpoint").value);
+        el("providerHint").textContent = prov.name;
+        if (!prov.base || !key) { setStatus(t().needKey, true); return; }
+        el("aiEndpoint").value = prov.base;
+        setS("rg_ai_ep", prov.base); setS("rg_ai_key", key);
+        try {
+          const url = prov.kind === "gemini"
+            ? prov.base + "/models?key=" + encodeURIComponent(key)
+            : prov.base + "/models";
+          const headers = prov.kind === "gemini" ? {} : { Authorization: "Bearer " + key };
+          const res = await fetch(url, { headers });
+          if (!res.ok) throw new Error("Models API " + res.status);
+          const data = await res.json();
+          const models = prov.kind === "gemini"
+            ? (data.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => String(m.name || "").replace(/^models\//, ""))
+            : (data.data || []).map((m) => m.id);
+          if (!models.length) throw new Error("Empty model list");
+          const sel = el("aiModel");
+          sel.innerHTML = models.map((id) => "<option value='" + esc(id) + "'>" + esc(id) + "</option>").join("");
+          setS("rg_ai_model", sel.value);
+          setStatus("Models loaded: " + models.length + " (" + prov.name + ")");
+        } catch (e) {
+          setStatus("Models error: " + (e.message || "CORS/network"), true);
+        }
+      }
+
       function applyUi() {
         const d = t();
         document.body.dataset.mood = mood; document.body.dataset.aspect = aspect;
@@ -445,9 +503,11 @@
         el("aiBtn").textContent = d.ai; el("pngBtn").textContent = d.png;
         el("kioskBtn").textContent = d.kiosk; el("printBtn").textContent = d.print;
         el("exportBtn").textContent = d.export; el("copyPromptBtn").textContent = d.copyPrompt;
+        el("fetchModelsBtn").textContent = d.fetchModels;
         document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
         document.querySelectorAll("[data-mood]").forEach((b) => b.classList.toggle("active", b.dataset.mood === mood));
         document.querySelectorAll("[data-aspect]").forEach((b) => b.classList.toggle("active", b.dataset.aspect === aspect));
+        refreshProviderHint();
         if (lastBundle) { buildDeck(lastBundle); current = Math.min(current, slides.length - 1); }
         renderSlide(false); syncUrl();
       }
@@ -509,15 +569,25 @@
 
       async function rewriteByok() {
         if (!lastBundle || !slides.length) { setStatus(t().needDeck, true); return; }
-        const ep = el("aiEndpoint").value.trim(), key = el("aiKey").value.trim();
-        if (!ep || !key) { setStatus(t().needKey, true); return; }
-        setS("rg_ai_ep", ep); setS("rg_ai_key", key);
+        const key = el("aiKey").value.trim();
+        const prov = guessProvider(key, el("aiEndpoint").value);
+        const model = el("aiModel").value.trim() || "gemini-2.5-flash";
+        if (!prov.base || !key) { setStatus(t().needKey, true); return; }
+        setS("rg_ai_ep", prov.base); setS("rg_ai_key", key); setS("rg_ai_model", model);
         try {
-          const res = await fetch(ep + (ep.indexOf("generativelanguage") !== -1 ? "?key=" + encodeURIComponent(key) : ""), {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-            body: JSON.stringify({ contents: [{ parts: [{ text: makePrompt() }] }], prompt: makePrompt() })
-          });
+          const prompt = makePrompt();
+          const isGemini = prov.kind === "gemini";
+          const url = isGemini
+            ? prov.base + "/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key)
+            : prov.base + "/chat/completions";
+          const headers = isGemini
+            ? { "Content-Type": "application/json" }
+            : { "Content-Type": "application/json", Authorization: "Bearer " + key };
+          const body = isGemini
+            ? { contents: [{ parts: [{ text: prompt }] }] }
+            : { model, messages: [{ role: "user", content: prompt }] };
+          const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
+          if (!res.ok) throw new Error("AI API " + res.status);
           const data = await res.json();
           const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || data?.choices?.[0]?.message?.content || "";
           if (!text) throw new Error("Empty AI response");
@@ -544,7 +614,10 @@
       el("aiBtn").onclick = () => { aiOpen = !aiOpen; el("aiDrawer").classList.toggle("show", aiOpen); el("aiBtn").classList.toggle("active", aiOpen); };
       el("pngBtn").onclick = exportPng;
       el("copyPromptBtn").onclick = copyPrompt;
+      el("fetchModelsBtn").onclick = fetchModelsByKey;
       el("runAiBtn").onclick = rewriteByok;
+      el("aiKey").addEventListener("input", refreshProviderHint);
+      el("aiModel").addEventListener("change", () => setS("rg_ai_model", el("aiModel").value));
       el("kioskBtn").onclick = () => document.body.classList.add("kiosk");
       el("exitKioskBtn").onclick = () => document.body.classList.remove("kiosk");
       el("printBtn").onclick = () => window.print();
